@@ -7,7 +7,12 @@ import {
   useState,
 } from "react";
 import { PublicSite } from "./brand/PublicSite";
-import { metadataFor, navigate, opensInApp } from "./brand/navigation";
+import {
+  metadataFor,
+  movedPaths,
+  navigate,
+  opensInApp,
+} from "./brand/navigation";
 
 const CommercePage = lazy(() =>
   import("./commerce/CommercePage").then((module) => ({
@@ -56,6 +61,16 @@ const Studio = lazy(() =>
 const AuthPage = lazy(() =>
   import("./brand/WorkspacePages").then((module) => ({
     default: module.AuthPage,
+  })),
+);
+const HomePage = lazy(() =>
+  import("./brand/HomePage").then((module) => ({
+    default: module.HomePage,
+  })),
+);
+const StartPage = lazy(() =>
+  import("./brand/StartPage").then((module) => ({
+    default: module.StartPage,
   })),
 );
 const Dashboard = lazy(() =>
@@ -114,6 +129,16 @@ function followLink(e: MouseEvent) {
   navigate(url.href);
 }
 
+/** A page that moved to the brand site: forward there, with a link meanwhile. */
+function Moved({ to }: { to: string }) {
+  useEffect(() => location.replace(to), [to]);
+  return (
+    <div className="brand-app brand-route-loading" role="status">
+      This page moved to <a href={to}>{new URL(to).host}</a>.
+    </div>
+  );
+}
+
 export default function App() {
   // Re-render on in-app navigation and the back/forward buttons.
   const [address, setAddress] = useState(location.pathname + location.search);
@@ -144,8 +169,11 @@ export default function App() {
       ?.setAttribute("content", meta.description);
   }, [path]);
   let page;
-  if (callback || path === "/login" || path === "/signup")
-    page = <AuthPage signup={path === "/signup"} callback={callback} />;
+  if (movedPaths[path]) page = <Moved to={movedPaths[path]} />;
+  else if (!callback && path === "/") page = <HomePage />;
+  else if (path === "/signup") page = <StartPage />;
+  else if (callback || path === "/login")
+    page = <AuthPage callback={callback} />;
   else if (path === "/workspace") page = <Dashboard />;
   else if (path === "/workspace/templates") page = <WorkspaceTemplates />;
   else if (path === "/commerce")

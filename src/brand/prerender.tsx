@@ -5,6 +5,7 @@ export {
   publicPaths,
   privatePaths,
   previewPaths,
+  movedPaths,
 } from "./navigation";
 export const renderPage = (path: string) =>
   renderToString(<PublicSite path={path} />);

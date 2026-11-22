@@ -1,0 +1,518 @@
+/* The start page's bento language, carried across the public pages:
+   each page opens on a rounded black panel, and cards become soft grey
+   tiles with no outline. Loaded after public.css so it wins. */
+html body .brand-app.brand-public {
+  --bento-panel: #000;
+  --bento-panel-text: #f5f5f7;
+  --bento-panel-dim: #86868b;
+  --bento-tile: #f4f4f5;
+  --bento-tile-hover: #ececef;
+  --bento-radius: 28px;
+}
+:root[data-theme="dark"] .brand-app.brand-public {
+  --bento-panel: #161618;
+  --bento-tile: rgba(255, 255, 255, 0.05);
+  --bento-tile-hover: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-app.brand-public {
+    --bento-panel: #161618;
+    --bento-tile: rgba(255, 255, 255, 0.05);
+    --bento-tile-hover: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Page intro: a black panel, like the sign-up panel. */
+html body .brand-app.brand-public .pub-intro {
+  padding: 16px 0 40px;
+}
+html body .brand-app.brand-public .pub-intro > .pub-container {
+  position: relative;
+  padding: clamp(40px, 6vw, 88px) clamp(28px, 5vw, 72px) clamp(36px, 5vw, 64px);
+  border-radius: var(--bento-radius);
+  background: var(--bento-panel);
+  color: var(--bento-panel-text);
+  overflow: hidden;
+  animation: bento-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html body .brand-app.brand-public .pub-intro h1 {
+  color: var(--bento-panel-text);
+  font-size: clamp(42px, 6vw, 88px);
+}
+html body .brand-app.brand-public .pub-intro .pub-gradient-text {
+  color: var(--bento-panel-dim);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+html body .brand-app.brand-public .pub-intro .pub-eyebrow {
+  color: var(--bento-panel-dim);
+}
+html body .brand-app.brand-public .pub-intro .pub-eyebrow i {
+  display: none;
+}
+html body .brand-app.brand-public .pub-intro-lead {
+  color: #a1a1a6;
+}
+html body .brand-app.brand-public .pub-intro .pub-btn-primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+html body .brand-app.brand-public .pub-intro .pub-btn-primary:hover {
+  background: #e4e4e7;
+}
+html body .brand-app.brand-public .pub-intro .pub-btn-ghost {
+  background: transparent;
+  color: var(--bento-panel-text);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+html body .brand-app.brand-public .pub-intro .pub-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+html body .brand-app.brand-public .pub-intro :focus-visible {
+  outline-color: #fff;
+}
+
+/* Cards become tiles: grey, rounded, no outline. */
+html
+  body
+  .brand-app.brand-public
+  :is(
+    .pub-price,
+    .pub-guide,
+    .pub-capability,
+    .pub-step,
+    .pub-note,
+    .pub-qa,
+    .pub-template,
+    .pub-faq > details,
+    .pub-privacy-sections > section,
+    .pub-article-cta
+  ) {
+  border: 0;
+  border-radius: var(--bento-radius);
+  background: var(--bento-tile);
+  box-shadow: none;
+}
+html
+  body
+  .brand-app.brand-public
+  :is(.pub-guide, .pub-template, .pub-capability):hover {
+  background: var(--bento-tile-hover);
+}
+html body .brand-app.brand-public :is(.pub-capability, .pub-step) {
+  padding: 26px;
+}
+html body .brand-app.brand-public .pub-template {
+  overflow: hidden;
+}
+
+/* The featured price keeps a quiet ring so it still reads first. */
+html body .brand-app.brand-public .pub-price.is-featured {
+  box-shadow: inset 0 0 0 2px var(--fx-text, #111114);
+}
+
+/* Closing call to action as a black panel too. */
+html body .brand-app.brand-public .pub-cta {
+  border-radius: var(--bento-radius);
+  background: var(--bento-panel);
+  color: var(--bento-panel-text);
+}
+html body .brand-app.brand-public .pub-cta :is(h2, p) {
+  color: var(--bento-panel-text);
+}
+html body .brand-app.brand-public .pub-cta .pub-gradient-text {
+  color: var(--bento-panel-dim);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+html body .brand-app.brand-public .pub-cta .pub-btn-primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+html body .brand-app.brand-public .pub-cta .pub-btn-ghost {
+  background: transparent;
+  color: var(--bento-panel-text);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+/* Help search sits on the black panel. */
+html body .brand-app.brand-public .pub-intro .pub-help-search {
+  color: #a1a1a6;
+}
+html body .brand-app.brand-public .pub-intro .pub-help-search .pub-input {
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  color: var(--bento-panel-text);
+}
+html
+  body
+  .brand-app.brand-public
+  .pub-intro
+  .pub-help-search
+  .pub-input::placeholder {
+  color: #6e6e73;
+}
+html body .brand-app.brand-public .pub-intro .pub-help-search .pub-input:focus {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1.5px #f5f5f7;
+}
+
+/* Not found: one black panel. */
+html body .brand-app.brand-public .pub-404 {
+  margin-top: 16px;
+  margin-bottom: 40px;
+  padding: clamp(48px, 8vw, 104px) clamp(24px, 5vw, 72px);
+  border-radius: var(--bento-radius);
+  background: var(--bento-panel);
+  color: var(--bento-panel-text);
+}
+html body .brand-app.brand-public .pub-404 h1 {
+  color: var(--bento-panel-text);
+}
+html body .brand-app.brand-public .pub-404 p {
+  color: #a1a1a6;
+}
+html body .brand-app.brand-public .pub-404 .pub-404-mark {
+  color: #3a3a3f;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+html body .brand-app.brand-public .pub-404 .pub-btn-primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+html body .brand-app.brand-public .pub-404 .pub-btn-ghost {
+  background: transparent;
+  color: var(--bento-panel-text);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+@keyframes bento-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .brand-app.brand-public .pub-intro > .pub-container {
+    animation: none;
+  }
+}
+
+/* Violet as the secondary colour on the public pages. */
+html body .brand-app.brand-public {
+  --bento-violet: #5646e6;
+  --bento-violet-soft: #b8afff;
+}
+html body .brand-app.brand-public :is(.pub-intro, .pub-cta) .pub-gradient-text {
+  color: var(--bento-violet-soft);
+}
+html body .brand-app.brand-public .pub-intro .pub-eyebrow {
+  color: var(--bento-violet-soft);
+}
+html body .brand-app.brand-public .pub-intro > .pub-container,
+html body .brand-app.brand-public .pub-404 {
+  background:
+    radial-gradient(
+      90% 90% at 100% 0%,
+      rgba(124, 108, 255, 0.24),
+      transparent 55%
+    ),
+    var(--bento-panel);
+}
+html body .brand-app.brand-public .pub-price.is-featured {
+  box-shadow: inset 0 0 0 2px var(--bento-violet);
+}
+html body .brand-app.brand-public .pub-price.is-featured .pub-label,
+html body .brand-app.brand-public .pub-guide .pub-label {
+  color: var(--bento-violet);
+}
+html body .brand-app.brand-public .pub-checks svg {
+  color: var(--bento-violet);
+}
+:root[data-theme="dark"] .brand-app.brand-public {
+  --bento-violet: #a89dff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-app.brand-public {
+    --bento-violet: #a89dff;
+  }
+}
+
+/* Every public page uses the wide screen: header, sections and footer share
+   one edge up to 1600px. Reading pages keep their narrow column. */
+html body .brand-app.brand-public .pub-container {
+  width: min(1600px, 100% - 48px);
+}
+@media (max-width: 640px) {
+  html body .brand-app.brand-public .pub-container {
+    width: calc(100% - 32px);
+  }
+}
+
+/* ---------- Header, refined ----------
+   Logo left, the page links centred in one soft pill, account actions right.
+   No divider lines; a hairline appears only once the page scrolls. */
+html body .brand-app.brand-public .pub-header {
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--fx-surface) 86%, transparent);
+}
+html body .brand-app.brand-public[data-scrolled="true"] .pub-header {
+  border-bottom-color: var(--fx-border);
+}
+@media (min-width: 861px) {
+  html body .brand-app.brand-public .pub-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 24px;
+    height: 72px;
+  }
+  html body .brand-app.brand-public .pub-logo {
+    justify-self: start;
+  }
+  html body .brand-app.brand-public .pub-nav {
+    justify-self: center;
+    gap: 2px;
+    margin: 0;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--fx-hover);
+  }
+  html body .brand-app.brand-public .pub-nav > a,
+  html body .brand-app.brand-public .pub-nav .pub-build-trigger {
+    height: 36px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    color: var(--fx-text-2);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  html body .brand-app.brand-public .pub-nav > a:hover,
+  html body .brand-app.brand-public .pub-nav .pub-build-trigger:hover {
+    background: transparent;
+    color: var(--fx-text);
+  }
+  html body .brand-app.brand-public .pub-nav > a[aria-current],
+  html
+    body
+    .brand-app.brand-public
+    .pub-nav
+    .pub-build-trigger[aria-expanded="true"] {
+    background: var(--fx-surface);
+    color: var(--fx-text);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--fx-border);
+  }
+  html body .brand-app.brand-public .pub-header-actions {
+    justify-self: end;
+    gap: 6px;
+    padding-left: 0;
+    border-left: 0;
+  }
+  html body .brand-app.brand-public .pub-signin {
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    color: var(--fx-text);
+    font-weight: 500;
+  }
+  html body .brand-app.brand-public .pub-signin:hover {
+    background: var(--fx-hover);
+  }
+  html body .brand-app.brand-public .pub-header-actions .pub-btn-primary {
+    height: 40px;
+    padding: 0 18px;
+    gap: 6px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+}
+
+/* The same clear space under the header on every public page. */
+html body .brand-app.brand-public .pub-intro {
+  padding-top: 32px;
+}
+@media (max-width: 700px) {
+  html body .brand-app.brand-public .pub-intro {
+    padding-top: 20px;
+  }
+}
+
+/* ---------- Template cards: a padded tile, readable caption ---------- */
+html body .brand-app.brand-public .pub-template-grid {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+html body .brand-app.brand-public .pub-template {
+  gap: 0;
+  padding: 10px;
+  border-radius: 24px;
+}
+html body .brand-app.brand-public .pub-template-visual {
+  border-radius: 16px;
+  box-shadow: none;
+}
+html body .brand-app.brand-public .pub-template-visual::after {
+  border-radius: 16px;
+}
+html body .brand-app.brand-public .pub-template-caption {
+  flex: 1;
+  padding: 16px 10px 8px;
+}
+html body .brand-app.brand-public .pub-template-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--bento-violet);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+html body .brand-app.brand-public .pub-template-caption h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+html body .brand-app.brand-public .pub-template-caption p {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+html body .brand-app.brand-public .pub-template-works {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+html body .brand-app.brand-public .pub-template-works li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fx-surface);
+  color: var(--fx-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+html body .brand-app.brand-public .pub-palette i {
+  box-shadow: 0 0 0 2px var(--bento-tile);
+}
+@media (max-width: 640px) {
+  html body .brand-app.brand-public .pub-template-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Closing call to action: one compact black panel ---------- */
+html:root body .brand-app.brand-public .pub-cta-band.pub-final {
+  background: transparent;
+  border: 0;
+}
+html:root body .brand-app.brand-public .pub-cta-band.pub-final::before {
+  content: none;
+}
+html:root body .brand-app.brand-public .pub-cta-band.pub-final .pub-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px 48px;
+  margin: 48px auto 64px;
+  padding: clamp(36px, 5vw, 64px);
+  border-radius: var(--bento-radius);
+  background:
+    radial-gradient(
+      70% 120% at 100% 100%,
+      rgba(124, 108, 255, 0.3),
+      transparent 60%
+    ),
+    #000;
+  text-align: left;
+}
+html:root body .brand-app.brand-public .pub-cta-band.pub-final .pub-cta h2 {
+  max-width: none;
+  margin: 0;
+  color: #f5f5f7;
+  font-size: clamp(34px, 4.4vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+html:root
+  body
+  .brand-app.brand-public
+  .pub-cta-band.pub-final
+  .pub-cta
+  .pub-gradient-text {
+  background: none;
+  color: #b8afff;
+  -webkit-text-fill-color: currentColor;
+}
+html:root body .brand-app.brand-public .pub-cta-band.pub-final .pub-cta p {
+  margin: 16px 0 0;
+  color: #a1a1a6;
+  font-size: 16px;
+}
+html:root
+  body
+  .brand-app.brand-public
+  .pub-cta-band.pub-final
+  .pub-hero-actions {
+  margin: 0;
+}
+html:root
+  body
+  .brand-app.brand-public
+  .pub-cta-band.pub-final
+  .pub-btn-primary {
+  background: #fff;
+  color: #000;
+}
+html:root body .brand-app.brand-public .pub-cta-band.pub-final .pub-btn-ghost {
+  background: transparent;
+  color: #f5f5f7;
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+html:root
+  body
+  .brand-app.brand-public
+  .pub-cta-band.pub-final
+  .pub-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Home: intro line sits under its heading ---------- */
+html body .brand-app.brand-public .home-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+html body .brand-app.brand-public .home-head p {
+  max-width: 56ch;
+}
+
+/* "Start blank" banner: a grey tile like the cards above it. */
+html body .brand-app.brand-public .pub-banner {
+  border: 0;
+  border-radius: var(--bento-radius);
+  background: var(--bento-tile);
+  box-shadow: none;
+}
+html body .brand-app.brand-public .pub-banner-icon {
+  border: 0;
+  background: #000;
+  color: #b8afff;
+  box-shadow: none;
+}

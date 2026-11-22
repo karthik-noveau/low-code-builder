@@ -8,12 +8,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { PublicSite } from "../../src/brand/PublicSite";
+import { StartPage } from "../../src/brand/StartPage";
+import { HomePage } from "../../src/brand/HomePage";
 import {
   Dashboard,
   NewWebsite,
   AuthPage,
 } from "../../src/brand/WorkspacePages";
 import {
+  BRAND_SITE,
+  movedPaths,
   safeDestination,
   publicPaths,
   previewPaths,
@@ -49,6 +53,7 @@ describe("branded public pages", () => {
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       for (const anchor of container.querySelectorAll("a[href]")) {
         const href = anchor.getAttribute("href")!;
+        if (href.startsWith(BRAND_SITE)) continue;
         if (!href.startsWith("/")) continue;
         expect([...publicPaths, ...privatePaths, ...previewPaths]).toContain(
           href.split(/[?#]/)[0],
@@ -77,14 +82,81 @@ describe("branded public pages", () => {
       screen.getByRole("link", { name: "Preview Botanical" }),
     ).toBeTruthy();
   });
+  it("lets a visitor pick a business on the home page and carries it to sign-up", () => {
+    render(<HomePage />);
+    fireEvent.click(screen.getByRole("radio", { name: "Restaurant" }));
+    expect(screen.getByText("Template · Sunday Table")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Business name" }), {
+      target: { value: "Fern & Co." },
+    });
+    expect(screen.getByText("Fern & Co.")).toBeTruthy();
+    expect(screen.getByText("fern-and-co.skynoveau.site")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: /Preview this template/ })
+        .getAttribute("href"),
+    ).toBe("/templates/table");
+  });
+  it("opens the Build menu and previews the business you point at", () => {
+    render(<PublicSite path="/templates" />);
+    const build = screen.getByRole("button", { name: /Build/ });
+    fireEvent.click(build);
+    expect(build.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.mouseEnter(screen.getByRole("link", { name: /Salon & clinic/ }));
+    expect(
+      screen
+        .getByRole("link", { name: "Start with Glow Studio" })
+        .getAttribute("href"),
+    ).toBe("/new?template=glow");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(build.getAttribute("aria-expanded")).toBe("false");
+  });
   it("opens mobile navigation with the correct accessible state", () => {
-    render(<PublicSite path="/" />);
+    render(<PublicSite path="/templates" />);
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     expect(
       screen
         .getByRole("button", { name: "Close navigation" })
         .getAttribute("aria-expanded"),
     ).toBe("true");
+  });
+  it("starts the builder at sign-in, not a second marketing home", () => {
+    // The brand site tells the story; "/" is the workspace's front door.
+    expect(publicPaths).not.toContain("/");
+    expect(privatePaths).toContain("/");
+    for (const [path, to] of Object.entries(movedPaths)) {
+      expect(publicPaths).not.toContain(path);
+      expect(to.startsWith(BRAND_SITE)).toBe(true);
+    }
+  });
+  it("signs up with the business name in one step and opens it", async () => {
+    vi.mocked(cloud.initializeCloud).mockResolvedValue({
+      config: { enabled: true, mode: "local" },
+    });
+    vi.mocked(cloud.signIn).mockResolvedValue(undefined);
+    render(<StartPage />);
+    fireEvent.change(
+      await screen.findByRole("textbox", { name: "Business name" }),
+      { target: { value: "Fern & Co." } },
+    );
+    // The tiles pick up the name before any account exists.
+    expect(screen.getAllByText("Fern & Co.").length).toBeGreaterThan(0);
+    expect(screen.getByText("fernandco.com")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restaurant" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "new@local.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "a-long-test-pass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Start building/ }));
+    await waitFor(() =>
+      expect(cloud.signIn).toHaveBeenCalledWith(
+        "register",
+        "new@local.test",
+        "a-long-test-pass",
+      ),
+    );
   });
   it("keeps sign-in redirects inside the workspace", () => {
     expect(safeDestination("/editor?site=abc")).toBe("/editor?site=abc");

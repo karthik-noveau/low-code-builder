@@ -1,11 +1,11 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Icon } from "../studio/Icon";
-import { MotionTabs } from "./MotionTabs";
 import { Arrow } from "./Brand";
 import { Shell, FinalCTA } from "./Shell";
 import { TemplateArt } from "./TemplateArt";
 import { Enterprise, Migrate } from "./EnterprisePages";
 import { collections, faqs, guides } from "./content";
+import { BRAND_SITE } from "./navigation";
 
 function TemplateCard({ item }: { item: (typeof collections)[number] }) {
   return (
@@ -24,13 +24,16 @@ function TemplateCard({ item }: { item: (typeof collections)[number] }) {
       </a>
       <div className="pub-template-caption">
         <div>
+          <span className="pub-template-kicker">{item.category}</span>
           <h3>
             <a href={`/templates/${item.id}`}>{item.name}</a>
           </h3>
-          <p>
-            {item.category} · {item.subtitle}
-          </p>
-          <p>Works out of the box: {item.works.join(" · ")}</p>
+          <p>{item.subtitle}</p>
+          <ul className="pub-template-works" aria-label="Works out of the box">
+            {item.works.map((work) => (
+              <li key={work}>{work}</li>
+            ))}
+          </ul>
         </div>
         <div className="pub-palette" aria-hidden="true">
           {item.palette.map((color) => (
@@ -56,227 +59,6 @@ function Faq({ items }: { items: readonly (readonly string[])[] }) {
     </div>
   );
 }
-function Checks({ items }: { items: string[] }) {
-  return (
-    <ul className="pub-checks">
-      {items.map((item) => (
-        <li key={item}>
-          <Icon name="check" size={15} />
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
-function Home() {
-  const [example, setExample] = useState<"studio" | "folio" | "botanical">(
-    "botanical",
-  );
-  const shown = collections.find((template) => template.id === example);
-  return (
-    <>
-      <section className="pub-hero">
-        <div className="pub-container">
-          <span className="pub-eyebrow">
-            <i /> The independent website builder
-          </span>
-          <h1>
-            Big ideas.
-            <br />
-            <span className="pub-gradient-text">Meet your website.</span>
-          </h1>
-          <p className="pub-hero-lead">
-            Bring your business, portfolio, or next big idea to life. Design it
-            visually, run a store, and publish on your own domain.
-          </p>
-          <div className="pub-hero-actions">
-            <a className="pub-btn pub-btn-primary" href="/new">
-              Start building <Arrow />
-            </a>
-            <a className="pub-btn pub-btn-ghost" href="/templates">
-              Explore templates
-            </a>
-          </div>
-          <div className="pub-hero-notes">
-            <span>
-              <Icon name="check" size={14} /> Free to start
-            </span>
-            <span>
-              <Icon name="check" size={14} /> No code required
-            </span>
-            <span>
-              <Icon name="check" size={14} /> Your own domain
-            </span>
-          </div>
-          <div className="pub-showcase">
-            <div className="pub-showcase-tabs">
-              <MotionTabs
-                label="Preview a website style"
-                value={example}
-                onChange={(id) => setExample(id as typeof example)}
-                options={[
-                  { id: "studio", label: "Events" },
-                  { id: "folio", label: "Portfolio" },
-                  { id: "botanical", label: "Store" },
-                ]}
-              />
-            </div>
-            <div className="pub-window" data-tilt>
-              <div className="pub-window-bar">
-                <span className="pub-window-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="pub-window-url">
-                  {shown?.name.toLowerCase().replace(/\s+/g, "")}.com
-                </span>
-                <a href={`/new?template=${example}`}>
-                  Use this template <Arrow />
-                </a>
-              </div>
-              <div className="pub-window-scene" key={example}>
-                <TemplateArt template={example} eager />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section
-        className="pub-container pub-capabilities"
-        aria-label="Platform capabilities"
-      >
-        {[
-          ["edit", "Visual editing", "Make changes directly on your page."],
-          [
-            "globe",
-            "Your own domain",
-            "One address. A complete brand experience.",
-          ],
-          ["layers", "Versioned publishing", "Launch updates with a way back."],
-          [
-            "download",
-            "Portable by design",
-            "Export your files. Keep your options open.",
-          ],
-        ].map(([icon, title, text]) => (
-          <article className="pub-capability" key={title} data-reveal>
-            <div className="pub-capability-icon">
-              <Icon name={icon} size={19} />
-            </div>
-            <h2>{title}</h2>
-            <p>{text}</p>
-          </article>
-        ))}
-      </section>
-      <section className="pub-section">
-        <div className="pub-container">
-          <div className="pub-section-head" data-reveal>
-            <div>
-              <span className="pub-label">Templates</span>
-              <h2>A working business, from day one.</h2>
-              <p>
-                Every template takes real orders, bookings or sign-ups. Make
-                every detail your own.
-              </p>
-            </div>
-            <a className="pub-btn pub-btn-ghost" href="/templates">
-              All templates <Arrow />
-            </a>
-          </div>
-          <div className="pub-template-grid">
-            {[collections[1], collections[2], collections[3]].map((item) => (
-              <TemplateCard item={item} key={item.id} />
-            ))}
-          </div>
-        </div>
-      </section>
-      <section className="pub-section">
-        <div className="pub-container pub-usecases pub-home-paths">
-          {[
-            [
-              "/migrate",
-              "Moving from Shopify or Wix?",
-              "Bring your products, customers and old links with you. Every file is previewed before it’s saved.",
-              "See what comes across",
-            ],
-            [
-              "/enterprise",
-              "Built around your requirements",
-              "Stores, portals and business apps shaped to how your team works, on your own cloud.",
-              "Skynoveau for enterprises",
-            ],
-          ].map(([href, title, text, cta]) => (
-            <a className="pub-usecase" href={href} key={href} data-reveal>
-              <h3>{title}</h3>
-              <p>{text}</p>
-              <span className="pub-link">
-                {cta} <Arrow />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-      <section className="pub-section">
-        <div className="pub-container pub-split" data-reveal>
-          <div className="pub-split-copy">
-            <span className="pub-label">How it works</span>
-            <h2>From first idea to your own address.</h2>
-            <p>
-              Your pages, design, and publishing work together. Focus on the
-              website you want to build.
-            </p>
-            <a className="pub-link" href="/help/start">
-              See how to get started <Arrow />
-            </a>
-          </div>
-          <div className="pub-steps">
-            {[
-              [
-                "01",
-                "Start with a solid foundation",
-                "Choose a template or a blank canvas. Set your typography, colors, and shared navigation.",
-              ],
-              [
-                "02",
-                "Make every page your own",
-                "Edit on the canvas, arrange sections, and preview every screen size before publishing.",
-              ],
-              [
-                "03",
-                "Publish on your terms",
-                "Connect your domain, publish your saved draft, and restore a previous release when you need to.",
-              ],
-            ].map(([number, title, text]) => (
-              <article className="pub-step" key={number}>
-                <span>{number}</span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-      <section className="pub-section">
-        <div className="pub-container pub-split">
-          <div className="pub-split-copy">
-            <span className="pub-label">FAQ</span>
-            <h2>A few useful answers.</h2>
-            <p>Everything else lives in the help center.</p>
-            <a className="pub-link" href="/help">
-              Visit the help center <Arrow />
-            </a>
-          </div>
-          <Faq items={faqs.slice(0, 4)} />
-        </div>
-      </section>
-      <FinalCTA />
-    </>
-  );
-}
-
 function Templates() {
   const [category, setCategory] = useState("All templates");
   const [search, setSearch] = useState("");
@@ -369,212 +151,6 @@ function Templates() {
           </a>
         </div>
       </section>
-      <FinalCTA />
-    </>
-  );
-}
-function Features() {
-  const [accent, setAccent] = useState("#294b3b");
-  return (
-    <>
-      <section className="pub-intro">
-        <div className="pub-container">
-          <span className="pub-eyebrow">
-            <i /> Meet your website builder
-          </span>
-          <h1>
-            Everything flows.
-            <br />
-            <span className="pub-gradient-text">From idea to live.</span>
-          </h1>
-          <p className="pub-intro-lead">
-            A visual canvas, site-wide styles, and a clear path to publishing.
-            Everything stays connected as your website grows.
-          </p>
-          <div className="pub-hero-actions">
-            <a className="pub-btn pub-btn-primary" href="/new">
-              Try the builder <Arrow />
-            </a>
-          </div>
-        </div>
-      </section>
-      <div className="pub-container" style={{ paddingBottom: 40 }}>
-        <section className="pub-feature" data-reveal>
-          <div className="pub-feature-copy">
-            <span className="pub-label">01 · Make it yours</span>
-            <h2>Your style. Everywhere.</h2>
-            <p>
-              Choose a palette, set the typography, and give the details a
-              little attention. Global styles keep your website feeling like one
-              whole idea.
-            </p>
-            <div className="pub-swatches" aria-label="Try a color palette">
-              {[
-                ["#294b3b", "Forest"],
-                ["#843d2b", "Terracotta"],
-                ["#25374c", "Ink"],
-              ].map(([color, label]) => (
-                <button
-                  key={color}
-                  aria-label={`Try ${label} palette`}
-                  aria-pressed={accent === color}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setAccent(color)}
-                />
-              ))}
-              <span>Try a different shade.</span>
-            </div>
-          </div>
-          <div className="pub-demo">
-            <div
-              className="pub-demo-art"
-              style={{ "--demo-accent": accent } as CSSProperties}
-            >
-              <span className="pub-art">
-                <TemplateArt template="botanical" />
-              </span>
-            </div>
-          </div>
-        </section>
-        <section className="pub-feature is-reverse" data-reveal>
-          <div className="pub-feature-copy">
-            <span className="pub-label">02 · Find your flow</span>
-            <h2>Right there on the page.</h2>
-            <p>
-              Double-click to write. Add a section for the next part of your
-              story. Arrange pages in a clear outline, with shared navigation
-              that follows along.
-            </p>
-            <ul className="pub-checks">
-              {[
-                "Ready-made sections and blocks, ready to make your own",
-                "Reusable sections and shared headers",
-                "Undo, redo, and a little room to experiment",
-              ].map((item) => (
-                <li key={item}>
-                  <Icon name="check" size={15} />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pub-demo pub-outline">
-            <div>
-              <small>Your website</small>
-              <b>
-                Home <em>/</em>
-              </b>
-              <p>↳ A memorable first impression</p>
-              <p>↳ The story behind the idea</p>
-              <p>↳ A clear next step</p>
-              <b>
-                Our story <em>/about</em>
-              </b>
-              <b>
-                Say hello <em>/contact</em>
-              </b>
-            </div>
-            <div className="pub-writing">
-              <small>Your next chapter</small>
-              <h3>
-                Good things
-                <br />
-                <em>begin here.</em>
-              </h3>
-              <span className="pub-caret" />
-            </div>
-          </div>
-        </section>
-        <section className="pub-feature" data-reveal>
-          <div className="pub-feature-copy">
-            <span className="pub-label">03 · Share with confidence</span>
-            <h2>Ready is when you say.</h2>
-            <p>
-              Your draft stays yours until you publish. Preview different
-              screens, check the details, and launch a complete release in one
-              step.
-            </p>
-            <ul className="pub-checks">
-              {[
-                "Private drafts and deliberate publishing",
-                "Saved releases you can restore",
-                "Portable HTML, CSS, and image exports",
-              ].map((item) => (
-                <li key={item}>
-                  <Icon name="check" size={15} />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <a className="pub-link" href="/help/publish">
-              See how publishing works <Arrow />
-            </a>
-          </div>
-          <div className="pub-demo pub-release">
-            <div className="pub-release-status">
-              <i /> Ready for its next chapter.
-            </div>
-            <div className="pub-release-row">
-              <span>
-                <b>Your latest idea</b>
-                <small>Saved draft</small>
-              </span>
-              <span>Ready to publish ↗</span>
-            </div>
-            <div className="pub-release-row">
-              <span>
-                <b>A little room to go back</b>
-                <small>Previous releases stay within reach</small>
-              </span>
-              <span>Restore ↶</span>
-            </div>
-            <p>
-              Keep creating. Your live website changes only when you choose.
-            </p>
-          </div>
-        </section>
-        <section className="pub-feature is-reverse" data-reveal>
-          <div className="pub-feature-copy">
-            <span className="pub-label">04 · Run the business</span>
-            <h2>A store and apps, built in.</h2>
-            <p>
-              Sell with a full store, and build the app behind your website:
-              tables, forms, workflow steps, roles and dashboards that share the
-              same records.
-            </p>
-            <Checks
-              items={[
-                "Products, markets, discounts, refunds and customer accounts",
-                "Business apps for bookings, requests, quotes and rewards",
-                "Stripe, Razorpay, UPI and bank transfer payments",
-                "Import products and customers from Shopify or Wix",
-              ]}
-            />
-            <a className="pub-link" href="/enterprise">
-              See what teams build <Arrow />
-            </a>
-          </div>
-          <div className="pub-demo pub-release">
-            <div className="pub-release-status">
-              <i /> Your store and app, one place.
-            </div>
-            {[
-              ["Orders & delivery", "Paid · ready to ship", "12 today"],
-              ["Appointments", "Booked · confirmed", "8 this week"],
-              ["Customer rewards", "Points collected", "1,240 pts"],
-            ].map(([title, note, value]) => (
-              <div className="pub-release-row" key={title}>
-                <span>
-                  <b>{title}</b>
-                  <small>{note}</small>
-                </span>
-                <span>{value}</span>
-              </div>
-            ))}
-            <p>Records, steps and totals stay in step with your website.</p>
-          </div>
-        </section>
-      </div>
       <FinalCTA />
     </>
   );
@@ -692,88 +268,6 @@ function Pricing() {
           </div>
         </div>
       </section>
-      <FinalCTA />
-    </>
-  );
-}
-function About() {
-  return (
-    <>
-      <section className="pub-intro">
-        <div className="pub-container">
-          <span className="pub-eyebrow">
-            <i /> A little about Skynoveau
-          </span>
-          <h1>
-            The internet could use
-            <br />
-            <span className="pub-gradient-text">more you.</span>
-          </h1>
-          <p className="pub-intro-lead">
-            Your perspective. Your peculiar little idea. Your thing that doesn't
-            quite fit the usual mold.
-          </p>
-        </div>
-      </section>
-      <div className="pub-container">
-        <section className="pub-about-photo" data-reveal>
-          <img
-            src="/images/interior.jpg"
-            alt="A quiet, sunlit interior with thoughtfully arranged furniture"
-          />
-        </section>
-      </div>
-      <section className="pub-section">
-        <div className="pub-container pub-split">
-          <div className="pub-split-copy">
-            <span className="pub-label">Why this exists</span>
-            <h2>A website should feel like something you made.</h2>
-          </div>
-          <div className="pub-story">
-            <p>
-              Not a set of boxes you had to fit into. Not a process that asks
-              you to become someone else before you can begin.
-            </p>
-            <p>
-              Skynoveau is built around a simple idea: give people a strong
-              starting point and the room to change it. Thoughtful templates.
-              Tools that stay close to the work. A clear way to move from a
-              draft to something you can share.
-            </p>
-            <p>
-              We care about the small things—the spacing between words, a useful
-              undo, the confidence of knowing your draft is safe. Because the
-              little details are what make a tool feel good to use.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section className="pub-container pub-principles">
-        {[
-          [
-            "01",
-            "Make space for a point of view.",
-            "A template is a beginning. Your choices are what give it a reason to exist.",
-          ],
-          [
-            "02",
-            "Keep the work in your hands.",
-            "Portable exports, editable backups, and deliberate publishing. You decide what happens next.",
-          ],
-          [
-            "03",
-            "Make the useful things feel good.",
-            "Clarity is part of the design. Good tools should help you keep going.",
-          ],
-        ].map(([number, title, body]) => (
-          <article key={number} data-reveal>
-            <span>{number}</span>
-            <h3>{title}</h3>
-            <p>{body}</p>
-          </article>
-        ))}
-      </section>
-      <div style={{ height: 80 }} />
       <FinalCTA />
     </>
   );
@@ -998,7 +492,7 @@ export function NotFound() {
       <h1>This page hasn't taken shape.</h1>
       <p>The address may have changed. Let's get you somewhere good.</p>
       <div className="pub-hero-actions">
-        <a className="pub-btn pub-btn-primary" href="/">
+        <a className="pub-btn pub-btn-primary" href={BRAND_SITE}>
           Back to Skynoveau <Arrow />
         </a>
         <a className="pub-btn pub-btn-ghost" href="/workspace">
@@ -1010,20 +504,14 @@ export function NotFound() {
 }
 export function PublicSite({ path }: { path: string }) {
   const page =
-    path === "/" ? (
-      <Home />
-    ) : path === "/templates" ? (
+    path === "/templates" ? (
       <Templates />
     ) : path === "/enterprise" ? (
       <Enterprise />
     ) : path === "/migrate" ? (
       <Migrate />
-    ) : path === "/features" ? (
-      <Features />
     ) : path === "/pricing" ? (
       <Pricing />
-    ) : path === "/about" ? (
-      <About />
     ) : path === "/help" ? (
       <Help />
     ) : path.startsWith("/help/") ? (

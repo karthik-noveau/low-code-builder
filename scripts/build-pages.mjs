@@ -20,9 +20,19 @@ await build({
     "import.meta.env.VITE_SALES_EMAIL": JSON.stringify(
       process.env.VITE_SALES_EMAIL || "",
     ),
+    "import.meta.env.VITE_BRAND_SITE_URL": JSON.stringify(
+      process.env.VITE_BRAND_SITE_URL || "",
+    ),
   },
 });
-const { renderPage, metadataFor, publicPaths, privatePaths, previewPaths } =
+const {
+  renderPage,
+  metadataFor,
+  publicPaths,
+  privatePaths,
+  previewPaths,
+  movedPaths,
+} =
   await import(pathToFileURL(resolve(".build/brand-render.mjs")).href);
 const shell = await readFile("dist/index.html", "utf8");
 const escape = (value) =>
@@ -61,9 +71,20 @@ for (const path of [...publicPaths, ...privatePaths, ...previewPaths, "/404"]) {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);
 }
+// Pages that moved to the brand site forward there, even without JavaScript.
+for (const [path, to] of Object.entries(movedPaths)) {
+  await mkdir(`dist${path}`, { recursive: true });
+  await writeFile(
+    `dist${path}/index.html`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Moved — Skynoveau</title><meta name="robots" content="noindex" /><link rel="canonical" href="${escape(to)}" /><meta http-equiv="refresh" content="0; url=${escape(to)}" /></head><body><p>This page moved to <a href="${escape(to)}">${escape(to)}</a>.</p></body></html>`,
+  );
+}
 await writeFile(
   "dist/robots.txt",
-  `User-agent: *\nAllow: /\n${privatePaths.map((path) => `Disallow: ${path}`).join("\n")}\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`,
+  `User-agent: *\nAllow: /\n${privatePaths
+    .filter((path) => path !== "/")
+    .map((path) => `Disallow: ${path}`)
+    .join("\n")}\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`,
 );
 if (origin)
   await writeFile(

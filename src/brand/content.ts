@@ -10,12 +10,7 @@ export const pageMeta: Record<string, { title: string; description: string }> =
   {
     "/": {
       title: "Skynoveau Builder — Your website workspace",
-      description: brand.description,
-    },
-    "/features": {
-      title: "Website builder — Skynoveau Builder",
-      description:
-        "A visual editor, your own design system, and a clear path to publishing. Meet the tools inside Skynoveau.",
+      description: "Sign in to your Skynoveau workspace, or create an account.",
     },
     "/templates": {
       title: "Website templates — Skynoveau Builder",
@@ -26,11 +21,6 @@ export const pageMeta: Record<string, { title: string; description: string }> =
       title: "Pricing & hosting — Skynoveau Builder",
       description:
         "Start locally at no cost. Export your website or connect usage-based hosting when you are ready.",
-    },
-    "/about": {
-      title: "Our approach — Skynoveau Builder",
-      description:
-        "Good tools leave room for your point of view. Discover the thinking behind Skynoveau.",
     },
     "/help": {
       title: "Guides & help — Skynoveau Builder",

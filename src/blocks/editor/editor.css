@@ -1714,7 +1714,7 @@ html body .studio.canvas-first .node-inspector .sp-device .device-note {
 }
 :root[data-theme="dark"] .sp-row.is-override .sp-label,
 :root[data-theme="dark"] .sp-box-label.is-override {
-  color: #a89dff;
+  color: #8ab4ff;
 }
 .sp-dot {
   display: inline-block;
@@ -1725,11 +1725,11 @@ html body .studio.canvas-first .node-inspector .sp-device .device-note {
   background: #2563eb;
 }
 :root[data-theme="dark"] .sp-dot {
-  background: #7c6cff;
+  background: #5b8def;
 }
 /* White numbers need the deeper fill (4.5:1). */
 :root[data-theme="dark"] .sp-group-badge {
-  background: var(--fx-accent-fill, #5d4cf0);
+  background: var(--fx-accent-fill, #52525b);
 }
 .sp-reset {
   position: relative;
@@ -2023,10 +2023,10 @@ html
   color: color-mix(in srgb, #2563eb 55%, transparent);
 }
 :root[data-theme="dark"] .sp-matrix button.chosen {
-  color: #a89dff;
+  color: #8ab4ff;
 }
 :root[data-theme="dark"] .sp-matrix button.covered {
-  color: color-mix(in srgb, #a89dff 55%, transparent);
+  color: color-mix(in srgb, #8ab4ff 55%, transparent);
 }
 .sp-arrange-options {
   display: flex;

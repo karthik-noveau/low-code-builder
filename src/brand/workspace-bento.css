@@ -1,0 +1,1006 @@
+/* The start page's bento language inside the signed-in workspace.
+   One white page, no hard lines: every page opens on a black panel with a
+   violet glow, cards are soft grey tiles, controls are filled rather than
+   outlined, and violet marks what is active or in progress. One spacing
+   step (16px) between blocks. Loaded after the other workspace sheets.
+
+   Selectors start with `html body .admin-ui.dashboard-app .dashboard-content`
+   so they outrank the older sheets without !important. */
+html body .admin-ui.dashboard-app {
+  --wb-panel: #000;
+  --wb-panel-text: #f5f5f7;
+  --wb-panel-dim: #a1a1a6;
+  --wb-violet: #5646e6;
+  --wb-violet-soft: #b8afff;
+  --wb-violet-tint: rgba(124, 108, 255, 0.1);
+  --wb-canvas: #fff;
+  --wb-tile: #f4f4f5;
+  --wb-tile-hover: #ececef;
+  --wb-chip: #fff;
+  --wb-control: #f4f4f5;
+  --wb-control-hover: #ececef;
+  --wb-line: rgba(17, 17, 20, 0.07);
+  --wb-ink: #111114;
+  --wb-muted: #6b6b76;
+  --wb-radius: 22px;
+  --wb-radius-sm: 12px;
+  --wb-gap: 16px;
+}
+:root[data-theme="dark"] .admin-ui.dashboard-app {
+  --wb-panel: #161618;
+  --wb-violet: #a89dff;
+  --wb-violet-tint: rgba(168, 157, 255, 0.14);
+  --wb-canvas: var(--fx-bg);
+  --wb-tile: rgba(255, 255, 255, 0.05);
+  --wb-tile-hover: rgba(255, 255, 255, 0.08);
+  --wb-chip: rgba(255, 255, 255, 0.08);
+  --wb-control: rgba(255, 255, 255, 0.06);
+  --wb-control-hover: rgba(255, 255, 255, 0.1);
+  --wb-line: rgba(255, 255, 255, 0.08);
+  --wb-ink: var(--fx-text);
+  --wb-muted: var(--fx-muted);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .admin-ui.dashboard-app {
+    --wb-panel: #161618;
+    --wb-violet: #a89dff;
+    --wb-violet-tint: rgba(168, 157, 255, 0.14);
+    --wb-canvas: var(--fx-bg);
+    --wb-tile: rgba(255, 255, 255, 0.05);
+    --wb-tile-hover: rgba(255, 255, 255, 0.08);
+    --wb-chip: rgba(255, 255, 255, 0.08);
+    --wb-control: rgba(255, 255, 255, 0.06);
+    --wb-control-hover: rgba(255, 255, 255, 0.1);
+    --wb-line: rgba(255, 255, 255, 0.08);
+    --wb-ink: var(--fx-text);
+    --wb-muted: var(--fx-muted);
+  }
+}
+
+/* ---------- Frame: one white surface, no hard lines ---------- */
+html body .admin-ui.dashboard-app,
+html body .admin-ui.dashboard-app .dashboard-content,
+html body .admin-ui.dashboard-app .dashboard-sidebar,
+html body .admin-ui.dashboard-app .admin-topbar {
+  background: var(--wb-canvas);
+}
+html body .admin-ui.dashboard-app .admin-topbar {
+  border-bottom: 0;
+  box-shadow: none;
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar {
+  border-right: 0;
+  box-shadow: none;
+  padding: 8px 12px 16px;
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar-bottom {
+  border-top: 0;
+}
+html body .admin-ui.dashboard-app .dashboard-content {
+  border-left: 0;
+  box-shadow: none;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-main {
+  padding: 8px 32px 64px 16px;
+}
+
+/* Sidebar: roomier rows, quiet labels, violet for where you are. */
+html body .admin-ui.dashboard-app .dashboard-sidebar .dashboard-nav-label {
+  margin: 18px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--wb-muted);
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar a {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-weight: 500;
+  color: var(--wb-ink);
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar a:hover {
+  background: var(--wb-control);
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar a[aria-current],
+html body .admin-ui.dashboard-app .dashboard-sidebar-bottom > a[aria-current] {
+  background: var(--wb-violet-tint);
+  color: var(--wb-violet);
+  font-weight: 600;
+  box-shadow: none;
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar a[aria-current] svg,
+html body .admin-ui.dashboard-app .dashboard-sidebar a[aria-current] > span {
+  color: var(--wb-violet);
+}
+html body .admin-ui.dashboard-app .dashboard-sidebar .dashboard-nav-count {
+  background: var(--wb-control);
+  color: var(--wb-muted);
+}
+
+/* ---------- Page heading: the black panel ---------- */
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+  align-items: flex-end;
+  min-height: 132px;
+  margin-bottom: var(--wb-gap);
+  padding: 28px 32px;
+  border-radius: var(--wb-radius);
+  background:
+    radial-gradient(
+      70% 160% at 100% 0%,
+      rgba(124, 108, 255, 0.28),
+      transparent 60%
+    ),
+    var(--wb-panel);
+  color: var(--wb-panel-text);
+  animation: wb-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading h1 {
+  margin: 0;
+  color: var(--wb-panel-text);
+  font-family: "Inter Tight", var(--ui-font);
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading p {
+  margin-top: 6px;
+  color: var(--wb-panel-dim);
+  font-size: 14.5px;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .brand-kicker {
+  margin-bottom: 8px;
+  color: var(--wb-violet-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  :focus-visible {
+  outline-color: #fff;
+}
+/* Buttons on the panel: the main one white, the rest outlined in white. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  :is(a, button):is(
+    .brand-button:not(.brand-button-outline),
+    .commerce-button.primary
+  ) {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  :is(a, button):is(
+    .brand-button:not(.brand-button-outline),
+    .commerce-button.primary
+  ):hover {
+  background: #e4e4e7;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  :is(a, button):is(.brand-button-outline, .commerce-button.secondary) {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-panel-text);
+  -webkit-text-fill-color: var(--wb-panel-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  :is(a, button):is(.brand-button-outline, .commerce-button.secondary):hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .commerce-badge {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--wb-panel-dim);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .insights-range {
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .insights-range
+  button {
+  border-radius: 999px;
+  color: var(--wb-panel-dim);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .insights-range
+  button[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+  box-shadow: none;
+}
+
+/* ---------- Tiles ---------- */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(
+    .ws-stat,
+    .ws-card,
+    .ws-template,
+    .tp-card,
+    .ns-panel,
+    .commerce-panel,
+    .domain-panel,
+    .dashboard-site-card,
+    .commerce-empty,
+    .commerce-stat,
+    .account-settings .settings-section
+  ) {
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: var(--wb-tile);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-template, .tp-card, .dashboard-site-card):hover {
+  background: var(--wb-tile-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+/* One gap between every block. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-stats, .commerce-stats) {
+  gap: var(--wb-gap);
+  margin-bottom: var(--wb-gap);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.dashboard-body, .ws-side, .commerce-columns, .dashboard-site-grid) {
+  gap: var(--wb-gap);
+}
+html body .admin-ui.dashboard-app .dashboard-content .commerce-panel {
+  margin-bottom: 0;
+}
+html body .admin-ui.dashboard-app .dashboard-content .commerce-columns {
+  margin-bottom: var(--wb-gap);
+}
+
+/* Stat tiles: big numbers, a white icon chip, no inner divider. */
+html body .admin-ui.dashboard-app .dashboard-content .ws-stat {
+  padding: 20px;
+}
+html body .admin-ui.dashboard-app .dashboard-content .ws-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-chip);
+  color: var(--wb-violet);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-stat, .commerce-stat)
+  strong {
+  font-family: "Inter Tight", var(--ui-font);
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--wb-ink);
+}
+html body .admin-ui.dashboard-app .dashboard-content .ws-stat small {
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 12.5px;
+  color: var(--wb-muted);
+}
+html body .admin-ui.dashboard-app .dashboard-content .commerce-stat {
+  padding: 20px;
+}
+
+/* Cards: room to breathe, steady headings. */
+html body .admin-ui.dashboard-app .dashboard-content .ws-card {
+  padding: 22px;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-card, .commerce-panel, .domain-panel)
+  h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--wb-ink);
+}
+
+/* Site cards: an inset preview with a rounded frame. */
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-site-card {
+  padding: 10px;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-site-card
+  > .site-card-preview {
+  margin: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+html body .admin-ui.dashboard-app .dashboard-content .ws-new-tile {
+  border: 1.5px dashed rgba(124, 108, 255, 0.35);
+  border-radius: var(--wb-radius);
+  background: transparent;
+}
+html body .admin-ui.dashboard-app .dashboard-content .ws-new-tile:hover {
+  border-color: var(--wb-violet);
+  background: var(--wb-violet-tint);
+}
+html body .admin-ui.dashboard-app .dashboard-content .ws-new-icon {
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-violet-tint);
+  color: var(--wb-violet);
+  box-shadow: none;
+}
+
+/* Empty-state icons: a white chip on the grey tile. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .commerce-empty
+  > :first-child {
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-chip);
+  box-shadow: none;
+}
+
+/* ---------- Controls: filled, one height, rounded ---------- */
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-site-toolbar {
+  gap: 8px;
+  margin-bottom: var(--wb-gap);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(
+    .dashboard-search,
+    .dashboard-site-toolbar select,
+    .dashboard-refresh,
+    .dashboard-view-toggle
+  ) {
+  height: 40px;
+  border: 0;
+  border-radius: var(--wb-radius-sm);
+  background-color: var(--wb-control);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.dashboard-search, .dashboard-site-toolbar select):focus {
+  background-color: var(--wb-canvas);
+  box-shadow: inset 0 0 0 1.5px var(--fx-text, #111114);
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-refresh {
+  width: 40px;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-refresh:hover {
+  background-color: var(--wb-control-hover);
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-view-toggle {
+  padding: 4px;
+  gap: 2px;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-view-toggle
+  button {
+  height: 32px;
+  border-radius: 9px;
+  background: transparent;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-view-toggle
+  button[aria-pressed="true"] {
+  background: var(--wb-canvas);
+  box-shadow: 0 1px 2px rgba(17, 17, 20, 0.08);
+}
+html body .admin-ui.dashboard-app .dashboard-content .brand-filter-tabs {
+  height: 40px;
+  padding: 4px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-control);
+}
+html body .admin-ui.dashboard-app .dashboard-content .brand-filter-tabs button {
+  height: 32px;
+  border-radius: 9px;
+  background: transparent;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .brand-filter-tabs
+  button[aria-pressed="true"] {
+  background: var(--wb-canvas);
+  color: var(--wb-ink);
+  box-shadow: 0 1px 2px rgba(17, 17, 20, 0.08);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .brand-filter-tabs
+  .motion-tab-indicator {
+  display: none;
+}
+
+/* Form fields inside tiles: white, so they read on the grey. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-card, .commerce-panel, .domain-panel, .account-settings, .ns-panel)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: transparent;
+  border-radius: var(--wb-radius-sm);
+  background-color: var(--wb-canvas);
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-card, .commerce-panel, .domain-panel, .account-settings, .ns-panel)
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea
+  ):focus {
+  box-shadow: inset 0 0 0 1.5px var(--fx-text, #111114);
+}
+
+/* ---------- Violet for progress ---------- */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-progress, .admin-setup-progress > span) {
+  background: rgba(124, 108, 255, 0.16);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.ws-progress > i, .admin-setup-progress > span > i) {
+  background: var(--wb-violet);
+}
+
+/* The sticky create bar on "Create a website" fades into the tile. */
+@media (min-width: 1101px) {
+  html body .admin-ui.dashboard-app .dashboard-content .ns-panel > .ns-actions {
+    background: linear-gradient(to top, var(--wb-tile) 80%, transparent);
+  }
+}
+:root[data-theme="dark"]
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .ns-panel
+  > .ns-actions {
+  background: linear-gradient(to top, #1b1b1e 80%, transparent);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-main {
+    padding: 8px 16px 48px;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+    min-height: 0;
+    padding: 24px 22px;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading h1 {
+    font-size: 26px;
+  }
+}
+
+@keyframes wb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+    animation: none;
+  }
+}
+
+/* Stat notes wrap instead of cutting off. */
+html body .admin-ui.dashboard-app .dashboard-content .ws-stat small {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.4;
+}
+
+/* ---------- Store pages: one rhythm ---------- */
+/* Every block on a store page sits 16px from the next, whatever it is. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .commerce-app.commerce-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-gap);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .commerce-app.commerce-embedded
+  > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+html body .admin-ui.dashboard-app .dashboard-content .commerce-panel {
+  padding: 20px 24px 22px;
+}
+html body .admin-ui.dashboard-app .dashboard-content .commerce-panel > h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Notices: a quiet violet tile instead of an outlined box. */
+html body .admin-ui.dashboard-app .dashboard-content .commerce-notice {
+  margin: 0;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--wb-violet-tint);
+  box-shadow: none;
+  color: var(--fx-text, #111114);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Switch rows: white rows on the grey tile, so they read as rows. */
+html body .admin-ui.dashboard-app .dashboard-content .commerce-check {
+  border: 0;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-canvas);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .commerce-check
+  input[role="switch"]:checked {
+  background-color: var(--wb-violet);
+  border-color: var(--wb-violet);
+}
+
+/* Wide screens: keep the page to a readable width, next to the sidebar. */
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-main > * {
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: 0 auto;
+}
+html body .admin-ui.dashboard-app .dashboard-content .migrate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-gap);
+}
+html body .admin-ui.dashboard-app .dashboard-content .migrate > * {
+  margin: 0;
+}
+
+/* Account settings: full-width tiles, no inner divider. */
+html body .admin-ui.dashboard-app .dashboard-content .account-settings {
+  align-items: stretch;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .account-settings
+  .settings-section {
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .account-settings
+  .settings-section-intro {
+  padding: 24px;
+  border-right: 0;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .account-settings
+  .settings-section-body
+  > :is(.commerce-panel, details) {
+  padding: 24px;
+}
+
+/* Import: choices and steps are white cards; the chosen one gets a violet ring. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.migrate-sources > button, .migrate-path li, .migrate-drop) {
+  border: 0;
+  background: var(--wb-canvas);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .migrate-sources
+  > button:hover {
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .migrate-sources
+  > button.is-active {
+  background: var(--wb-canvas);
+  box-shadow: inset 0 0 0 1.5px var(--wb-violet);
+}
+html body .admin-ui.dashboard-app .dashboard-content .migrate-drop {
+  box-shadow: inset 0 0 0 1.5px var(--wb-line);
+  background-image: none;
+}
+
+/* The role badge in the black heading reads at a glance. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .commerce-badge {
+  height: 28px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+/* ---------- One button system inside the page ---------- */
+/* 40px tall, 12px corners, 14px text. Primary is ink (white in dark mode),
+   secondary is a white chip. Buttons in the black heading keep their pills. */
+html body .admin-ui.dashboard-app {
+  --wb-btn: #111114;
+  --wb-btn-hover: #2c2c33;
+  --wb-btn-text: #fff;
+  --wb-btn2: #fff;
+  --wb-btn2-hover: #fafafa;
+  --wb-btn2-text: #111114;
+}
+:root[data-theme="dark"] .admin-ui.dashboard-app {
+  --wb-btn: #f5f5f7;
+  --wb-btn-hover: #e4e4e7;
+  --wb-btn-text: #0b0b0d;
+  --wb-btn2: rgba(255, 255, 255, 0.08);
+  --wb-btn2-hover: rgba(255, 255, 255, 0.12);
+  --wb-btn2-text: #f5f5f7;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-main
+  :is(.commerce-button, .brand-button):where(:not(.ns-create)) {
+  min-height: 40px;
+  height: auto;
+  padding: 0 16px;
+  border-radius: var(--wb-radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.commerce-button, .brand-button):where(
+    :not(.secondary, .danger, .brand-button-outline, .dashboard-heading *)
+  ) {
+  border-color: var(--wb-btn);
+  background: var(--wb-btn);
+  color: var(--wb-btn-text);
+  -webkit-text-fill-color: var(--wb-btn-text);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.commerce-button, .brand-button):where(
+    :not(.secondary, .danger, .brand-button-outline, .dashboard-heading *)
+  ):hover:not(:disabled) {
+  border-color: var(--wb-btn-hover);
+  background: var(--wb-btn-hover);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.commerce-button.secondary, .brand-button-outline):where(
+    :not(.dashboard-heading *)
+  ) {
+  border: 0;
+  background: var(--wb-btn2);
+  color: var(--wb-btn2-text);
+  -webkit-text-fill-color: var(--wb-btn2-text);
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  :is(.commerce-button.secondary, .brand-button-outline):where(
+    :not(.dashboard-heading *)
+  ):hover:not(:disabled) {
+  background: var(--wb-btn2-hover);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-main
+  .commerce-button.danger {
+  border-radius: var(--wb-radius-sm);
+}
+/* The big create button on "Create a website": no drop shadow. */
+html body .admin-ui.dashboard-app .dashboard-content .ns-create {
+  box-shadow: none;
+  border-radius: var(--wb-radius-sm);
+}
+
+/* Website cards: the same primary button, and no hard divider above it. */
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-site-actions
+  > a.dashboard-site-primary {
+  min-height: 36px;
+  border-radius: 10px;
+  background: var(--wb-btn);
+  color: var(--wb-btn-text);
+  -webkit-text-fill-color: var(--wb-btn-text);
+  box-shadow: none;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-site-actions
+  > a.dashboard-site-primary:hover {
+  background: var(--wb-btn-hover);
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-site-actions {
+  border-top-color: var(--wb-line);
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .account-settings
+  .settings-section-body
+  > :is(.commerce-panel, details) {
+  background: transparent;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 760px) {
+  /* The heading reads left to right, with its buttons underneath. */
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+    align-items: stretch;
+  }
+  /* Settings: the explanation above the form, not beside it. */
+  html
+    body
+    .admin-ui.dashboard-app
+    .dashboard-content
+    .account-settings
+    .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html
+    body
+    .admin-ui.dashboard-app
+    .dashboard-content
+    .account-settings
+    .settings-section-intro {
+    padding: 20px 20px 0;
+  }
+  html
+    body
+    .admin-ui.dashboard-app
+    .dashboard-content
+    .account-settings
+    .settings-section-body
+    > :is(.commerce-panel, details) {
+    padding: 16px 20px 20px;
+  }
+  /* Toolbars: buttons keep their full label and wrap to a new line. */
+  html
+    body
+    .admin-ui.dashboard-app
+    .dashboard-content
+    :is(.commerce-index-actions, .commerce-actions)
+    > * {
+    flex-shrink: 0;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .commerce-index-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .commerce-panel {
+    padding: 16px 16px 18px;
+  }
+  /* Your websites: search takes the full row. */
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-search-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-search {
+    width: 100%;
+  }
+  html
+    body
+    .admin-ui.dashboard-app
+    .dashboard-content
+    .dashboard-site-toolbar
+    > div {
+    justify-content: flex-start;
+  }
+}
+/* Insights range: each option on one line. */
+html body .admin-ui.dashboard-app .dashboard-content .insights-range button {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  html body .admin-ui.dashboard-app .dashboard-content .insights-range button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Page heading, final: the sign-in showcase look ---------- */
+/* Pages fill the space next to the sidebar, so the heading lines up with the top bar. */
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-main > * {
+  max-width: none;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-main {
+  padding-right: 24px;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+  align-items: center;
+  gap: 24px;
+  min-height: 0;
+  padding: 26px 28px;
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      60% 140% at 0% 0%,
+      rgba(124, 108, 255, 0.22),
+      transparent 60%
+    ),
+    #000;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading h1 {
+  font-size: 28px;
+}
+html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading p {
+  margin-top: 6px;
+  max-width: 64ch;
+  color: #a1a1a6;
+  font-size: 14px;
+}
+html
+  body
+  .admin-ui.dashboard-app
+  .dashboard-content
+  .dashboard-heading
+  .brand-kicker {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+@media (max-width: 760px) {
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-main {
+    padding-right: 16px;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading {
+    padding: 22px 20px;
+    border-radius: 20px;
+  }
+  html body .admin-ui.dashboard-app .dashboard-content .dashboard-heading h1 {
+    font-size: 24px;
+  }
+}

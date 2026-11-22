@@ -1,5 +1,20 @@
 import { collections, guides, pageMeta } from "./content";
 
+/**
+ * The Skynoveau brand site tells the product story; the builder starts where
+ * its "Start building" button leaves off. Set VITE_BRAND_SITE_URL to change it.
+ */
+export const BRAND_SITE = (
+  (import.meta.env.VITE_BRAND_SITE_URL as string | undefined) ||
+  "https://skynoveau.netlify.app"
+).replace(/\/+$/, "");
+
+/** Marketing pages that now live on the brand site, and where they went. */
+export const movedPaths: Record<string, string> = {
+  "/features": `${BRAND_SITE}/#features`,
+  "/about": `${BRAND_SITE}/about`,
+};
+
 export function safeDestination(value: string | null) {
   return value &&
     /^\/(?:workspace|new|editor|domains|insights|commerce|apps|owner|store|account|customer)(?:\?|$)/.test(
@@ -11,18 +26,17 @@ export function safeDestination(value: string | null) {
 }
 
 export const publicPaths = [
-  "/",
-  "/features",
   "/enterprise",
   "/migrate",
   "/templates",
   "/pricing",
-  "/about",
   "/help",
   "/privacy",
   ...guides.map((guide) => `/help/${guide.id}`),
 ];
+// "/" opens the workspace when signed in and the sign-in page otherwise.
 export const privatePaths = [
+  "/",
   "/login",
   "/signup",
   "/workspace",

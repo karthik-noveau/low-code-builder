@@ -9,6 +9,7 @@ import { TemplateArt } from "./TemplateArt";
 import { SiteThumbnail } from "./SiteThumbnail";
 import { collections } from "./content";
 import { useSession } from "./useSession";
+import { StartFrame } from "./StartPage";
 import * as cloud from "../cloud/client";
 import { createProject, storeSeed } from "../studio/templates";
 import { commerceRequest, loadCommerce } from "../commerce/client";
@@ -26,7 +27,6 @@ export function AuthPage({
   signup?: boolean;
   callback?: boolean;
 }) {
-  const motionRef = useMotionSurface<HTMLDivElement>();
   const session = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,205 +61,156 @@ export function AuthPage({
       setBusy(false);
     }
   };
+  const local = session.config.mode === "local";
   return (
-    <div ref={motionRef} className="brand-app brand-public pub-auth">
-      <aside className="pub-auth-story">
-        <a href="/" aria-label="Skynoveau Builder home">
-          <Brand />
-        </a>
-        <div className="pub-auth-copy">
-          <span className="pub-eyebrow">
-            <i /> Your website workspace
-          </span>
-          <h1 style={{ marginTop: 24 }}>
-            Everything you need.
-            <br />
-            <span className="pub-gradient-text">Room to create.</span>
-          </h1>
-          <p>
-            Design, manage, and publish your website from one connected
-            workspace.
+    <StartFrame
+      mirror
+      ask={
+        signup ? (
+          <>
+            <span className="start-ask">Have an account?</span>{" "}
+            <a href={`/login?next=${encodeURIComponent(next)}`}>Log in</a>
+          </>
+        ) : (
+          <>
+            <span className="start-ask">New to Skynoveau Builder?</span>{" "}
+            <a href="/signup">Create an account</a>
+          </>
+        )
+      }
+    >
+      <p className="start-kicker">
+        {callback ? "Welcome to Skynoveau Builder" : "Your website workspace"}
+      </p>
+      <h1>
+        {signup ? "All of this." : "Welcome back."}
+        <br />
+        <span>{signup ? "One sign-up." : "Pick up where you left off."}</span>
+      </h1>
+      <h2 className="start-sr">
+        {callback
+          ? "Welcome to Skynoveau Builder"
+          : signup
+            ? "Create your workspace"
+            : "Log in to your workspace"}
+      </h2>
+      {session.loading || (callback && !!session.account && !session.error) ? (
+        <p className="start-status" role="status">
+          <i /> Opening your workspace…
+        </p>
+      ) : !session.config.enabled ? (
+        <div className="start-offline">
+          <p className="start-note">
+            The account service isn't connected right now. You can still create,
+            edit, and export a website in this browser.
           </p>
-          <div className="pub-auth-points">
-            <span>
-              <Icon name="check" size={14} /> Visual editor
-            </span>
-            <span>
-              <Icon name="check" size={14} /> Store & inbox
-            </span>
-            <span>
-              <Icon name="check" size={14} /> Your own domain
-            </span>
-          </div>
-        </div>
-        <div className="pub-auth-art">
-          <TemplateArt template="studio" />
-        </div>
-      </aside>
-      <main className="pub-auth-main" id="main">
-        <div className="pub-auth-top">
-          <a
-            className="pub-auth-mobile-brand"
-            href="/"
-            aria-label="Skynoveau Builder home"
-          >
-            <Brand />
-          </a>
-          <a href="/">← Back to Skynoveau</a>
-        </div>
-        <div className="pub-auth-card">
-          <h2>
-            {callback
-              ? "Welcome to Skynoveau Builder"
-              : signup
-                ? "Create your workspace"
-                : "Log in to your workspace"}
-          </h2>
-          <p>
-            {signup
-              ? "Create a workspace for your ideas, drafts, and websites."
-              : "Manage your websites and pick up where you left off."}
-          </p>
-          {(error || session.error) && (
-            <div className="pub-error" role="alert">
-              {error || session.error}
-            </div>
+          {session.error && (
+            <p className="start-error" role="alert">
+              {session.error}
+            </p>
           )}
-          {notice && !error && (
-            <div className="pub-notice" role="status">
-              {notice}
-            </div>
-          )}
-          {session.loading ||
-          (callback && !!session.account && !session.error) ? (
-            <div className="pub-loading" role="status">
-              <span />
-              Opening your workspace…
-            </div>
-          ) : !session.config.enabled ? (
-            <div className="pub-offline">
-              <h3>Your browser is a good place to begin.</h3>
-              <p>
-                The account service isn't connected right now. You can still
-                create, edit, and export a website in this browser.
-              </p>
-              <a className="pub-btn pub-btn-primary" href="/new">
-                Start a browser draft <Arrow />
-              </a>
-              {session.error && (
-                <button className="pub-link" onClick={() => location.reload()}>
-                  Try connecting again
-                </button>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={(event) => void submit(event)}>
-              {session.config.mode === "local" ? (
-                <>
-                  <label className="pub-field">
-                    Email address
-                    <input
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      maxLength={254}
-                      required
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                    />
-                  </label>
-                  <div className="pub-field">
-                    <span className="pub-field-row">
-                      <label htmlFor="workspace-password">Password</label>
-                      {!signup && !callback && (
-                        <a href="/account?forgot">Forgot password?</a>
-                      )}
-                    </span>
-                    <span className="pub-password">
-                      <input
-                        id="workspace-password"
-                        type={showPassword ? "text" : "password"}
-                        name="password"
-                        autoComplete={
-                          signup ? "new-password" : "current-password"
-                        }
-                        minLength={10}
-                        maxLength={128}
-                        required
-                        placeholder={
-                          signup
-                            ? "Choose a password"
-                            : "Your workspace password"
-                        }
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        aria-describedby={
-                          signup ? "workspace-password-hint" : undefined
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                      >
-                        {showPassword ? "Hide" : "Show"}
-                      </button>
-                    </span>
-                    {signup && (
-                      <small
-                        id="workspace-password-hint"
-                        className="pub-field-hint"
-                      >
-                        At least 10 characters.
-                      </small>
-                    )}
-                  </div>
-                  <p className="pub-auth-note">
-                    <i />
-                    Your websites are saved on this computer
-                  </p>
-                </>
-              ) : (
-                <p className="pub-auth-note">
-                  Continue to secure sign-in. Cloud workspace access is
-                  currently by invitation.
-                </p>
-              )}
-              <button className="pub-btn pub-btn-accent" disabled={busy}>
-                {busy
-                  ? "One moment…"
-                  : session.config.mode === "aws"
-                    ? "Continue to sign in"
-                    : signup
-                      ? "Create your workspace"
-                      : "Log in"}
-                <Arrow />
+          <div className="start-go">
+            <a className="start-primary" href="/new">
+              Start a browser draft <Arrow />
+            </a>
+            {session.error && (
+              <button
+                type="button"
+                className="start-link"
+                onClick={() => location.reload()}
+              >
+                Try connecting again
               </button>
-              <p className="pub-auth-switch">
-                {signup
-                  ? "Already have a workspace?"
-                  : "New to Skynoveau Builder?"}{" "}
-                <a
-                  href={`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(next)}`}
-                >
-                  {signup ? "Log in" : "Create an account"}
-                </a>
-              </p>
-            </form>
-          )}
-          <div className="pub-auth-bottom">
-            Your ideas stay yours. <a href="/privacy">Privacy & data →</a>
+            )}
           </div>
         </div>
-        <footer>
-          <span>© {new Date().getFullYear()} Skynoveau</span>
-          <a href="/help">Need a hand?</a>
-        </footer>
-      </main>
-    </div>
+      ) : (
+        <form onSubmit={(event) => void submit(event)}>
+          {notice && !error && (
+            <p className="start-notice" role="status">
+              {notice}
+            </p>
+          )}
+          {local ? (
+            <>
+              <label className="start-field">
+                <span>Email address</span>
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  autoFocus
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+              <div className="start-field">
+                <span className="start-field-row">
+                  <label htmlFor="workspace-password">Password</label>
+                  {!signup && !callback && (
+                    <a href="/account?forgot">Forgot password?</a>
+                  )}
+                </span>
+                <span className="start-password">
+                  <input
+                    id="workspace-password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    minLength={10}
+                    maxLength={128}
+                    required
+                    placeholder={
+                      signup ? "At least 10 characters" : "Your password"
+                    }
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="start-note">
+              Continue to secure sign-in. Cloud workspace access is currently by
+              invitation.
+            </p>
+          )}
+          {(error || session.error) && (
+            <p className="start-error" role="alert">
+              {error || session.error}
+            </p>
+          )}
+          <div className="start-go">
+            <button className="start-primary" disabled={busy}>
+              {busy
+                ? "One moment…"
+                : session.config.mode === "aws"
+                  ? "Continue to sign in"
+                  : signup
+                    ? "Create your workspace"
+                    : "Log in"}
+              <Arrow />
+            </button>
+            {local && <span>Your websites are saved on this computer.</span>}
+          </div>
+          <p className="start-small">
+            Your ideas stay yours. <a href="/privacy">Privacy & data</a>
+          </p>
+        </form>
+      )}
+    </StartFrame>
   );
 }
 export function Dashboard() {
@@ -647,7 +598,6 @@ export function Dashboard() {
                 {owned} of 10 website spaces used <span>·</span> Changes stay in
                 your draft until you publish.
               </p>
-              <TemplateRow />
             </>
           )}
         </div>
@@ -725,35 +675,6 @@ function WorkspaceStats({
         </div>
       ))}
     </div>
-  );
-}
-
-/** Start something new from a template, right under your websites. */
-function TemplateRow() {
-  return (
-    <section className="ws-templates" aria-labelledby="ws-templates-title">
-      <div className="ws-section-head">
-        <h2 id="ws-templates-title">Start from a template</h2>
-        <a href="/workspace/templates">
-          Browse all <Arrow />
-        </a>
-      </div>
-      <div className="ws-template-row">
-        {collections.map((item) => (
-          <a
-            key={item.id}
-            href={`/new?template=${item.id}`}
-            className="ws-template"
-          >
-            <span className="ws-template-art">
-              <TemplateArt template={item.id} />
-            </span>
-            <strong>{item.name}</strong>
-            <small>{item.category}</small>
-          </a>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -891,13 +812,15 @@ function WorkspaceSide({
 
 export function NewWebsite() {
   const session = useSession();
-  const requested = new URLSearchParams(location.search).get("template");
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("template");
   const initial =
     collections.some((item) => item.id === requested) || requested === "blank"
       ? (requested as TemplateId)
       : "botanical";
   const [template, setTemplate] = useState<TemplateId>(initial);
-  const [name, setName] = useState("");
+  // The start page passes on the business name someone already typed.
+  const [name, setName] = useState((params.get("name") || "").slice(0, 80));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [browserReady, setBrowserReady] = useState(false);

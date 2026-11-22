@@ -1,0 +1,266 @@
+/* The header's "Build" menu: kinds of business on the left, a live preview
+   of the chosen template on the right. */
+html body .brand-public .pub-nav .pub-build {
+  display: contents;
+}
+html body .brand-public .pub-nav .pub-build-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fx-text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+html body .brand-public .pub-nav .pub-build-trigger:hover,
+html body .brand-public .pub-nav .pub-build-trigger[aria-expanded="true"] {
+  background: var(--fx-hover);
+  color: var(--fx-text);
+}
+html body .brand-public .pub-nav .pub-build-trigger svg {
+  transition: transform 160ms ease;
+}
+html body .brand-public .pub-nav .pub-build-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+html body .brand-public .pub-nav .pub-build-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--fx-border);
+  background: var(--fx-surface);
+  animation: pub-build-in 160ms ease both;
+}
+html body .brand-public .pub-nav .pub-build-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 18px;
+  padding-block: 14px 22px;
+}
+html body .brand-public .pub-nav .pub-build-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html body .brand-public .pub-nav .pub-build-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--fx-text);
+  transition: background-color 120ms ease;
+}
+html body .brand-public .pub-nav .pub-build-item:hover,
+html body .brand-public .pub-nav .pub-build-item:focus-visible {
+  background: var(--fx-hover);
+  outline: none;
+}
+html body .brand-public .pub-nav .pub-build-item[aria-current] {
+  background: rgba(86, 70, 230, 0.09);
+}
+html body .brand-public .pub-nav .pub-build-item[aria-current] b {
+  color: var(--pub-build-violet, #5646e6);
+}
+html body .brand-public .pub-nav .pub-build-item img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+html body .brand-public .pub-nav .pub-build-item b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+html body .brand-public .pub-nav .pub-build-item small {
+  display: block;
+  margin-top: 2px;
+  color: var(--fx-muted);
+  font-size: 12.8px;
+  line-height: 1.4;
+}
+
+html body .brand-public .pub-nav .pub-build-preview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--bento-tile, #f4f4f5);
+}
+html body .brand-public .pub-nav .pub-build-preview > img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+html body .brand-public .pub-nav .pub-build-preview > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+html body .brand-public .pub-nav .pub-build-kicker {
+  color: var(--pub-build-violet, #5646e6);
+  font-size: 12px;
+  font-weight: 600;
+}
+html body .brand-public .pub-nav .pub-build-preview h3 {
+  margin: 0;
+  color: var(--fx-text);
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+html body .brand-public .pub-nav .pub-build-preview p {
+  margin: 0;
+  color: var(--fx-muted);
+  font-size: 13.5px;
+}
+html body .brand-public .pub-nav .pub-build-preview ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fx-text);
+  font-size: 13px;
+}
+html body .brand-public .pub-nav .pub-build-preview li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+html body .brand-public .pub-nav .pub-build-preview li svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--pub-build-violet, #5646e6);
+  color: #fff;
+}
+/* The panel sits inside the nav, so its buttons restate their own colours. */
+html body .brand-public .pub-nav .pub-build-actions a {
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+html body .brand-public .pub-nav .pub-build-actions .pub-btn-primary {
+  color: var(--fx-on-contrast);
+}
+html body .brand-public .pub-nav .pub-build-actions .pub-btn-ghost {
+  color: var(--fx-text);
+}
+html body .brand-public .pub-nav .pub-build-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+html body .brand-public .pub-nav .pub-build-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--fx-border);
+  color: var(--fx-muted);
+  font-size: 13.5px;
+}
+html body .brand-public .pub-nav .pub-build-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fx-text-2);
+  font-weight: 500;
+}
+html body .brand-public .pub-nav .pub-build-foot a:hover {
+  color: var(--fx-text);
+}
+html body .brand-public .pub-nav .pub-build-foot b {
+  color: var(--fx-text);
+}
+html body .brand-public .pub-nav .pub-build-gap {
+  flex: 1;
+}
+
+:root[data-theme="dark"] .brand-public {
+  --pub-build-violet: #a89dff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-public {
+    --pub-build-violet: #a89dff;
+  }
+}
+
+/* Phones and small tablets: a plain list, no preview. */
+@media (max-width: 860px) {
+  html body .brand-public .pub-nav .pub-build-trigger {
+    justify-content: space-between;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  /* Inside the phone drawer the list opens in place, under "Build". */
+  html body .brand-public .pub-nav .pub-build-panel {
+    position: static;
+    max-height: none;
+    border-bottom: 0;
+    background: transparent;
+  }
+  html body .brand-public .pub-nav .pub-build-grid {
+    width: 100%;
+  }
+  html body .brand-public .pub-nav .pub-build-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-block: 8px 16px;
+  }
+  html body .brand-public .pub-nav .pub-build-item[aria-current] {
+    background: transparent;
+  }
+  html body .brand-public .pub-nav .pub-build-item[aria-current] b {
+    color: inherit;
+  }
+  html body .brand-public .pub-nav .pub-build-preview,
+  html body .brand-public .pub-nav .pub-build-gap {
+    display: none;
+  }
+  html body .brand-public .pub-nav .pub-build-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 8px;
+  }
+}
+
+@keyframes pub-build-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .brand-public .pub-nav .pub-build-panel {
+    animation: none;
+  }
+}

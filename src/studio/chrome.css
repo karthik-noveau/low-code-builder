@@ -356,8 +356,8 @@ html[data-theme="dark"]
   .studio-header
   .header-actions
   .primary-button:hover:not(:disabled) {
-  background: #4836d6;
-  border-color: #4836d6;
+  background: var(--fx-accent-fill-hover);
+  border-color: var(--fx-accent-fill-hover);
 }
 html[data-theme="dark"] .studio.canvas-first .danger-text {
   color: #ff8080;

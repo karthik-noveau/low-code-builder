@@ -3,20 +3,21 @@ import { Brand, Arrow } from "./Brand";
 import { Icon } from "../studio/Icon";
 import { useMotionSurface } from "./useMotionSurface";
 import { ThemeSwitch } from "../design/ThemeSwitch";
+import { BRAND_SITE, movedPaths } from "./navigation";
+import { BuildMenu } from "./BuildMenu";
 import "./brand.css";
 // The workspace still relies on these older sheets; they load app-wide from here.
 import "./product.css";
 import "./experience.css";
 import "./motion.css";
 import "./public.css";
+import "./bento.css";
 
+// The header stays short; everything else is one scroll away in the footer.
 const navigation = [
-  ["/features", "Product"],
-  ["/enterprise", "Enterprise"],
-  ["/migrate", "Migrate"],
   ["/templates", "Templates"],
   ["/pricing", "Pricing"],
-  ["/help", "Resources"],
+  ["/help", "Help"],
 ];
 export function Header({
   path = "/",
@@ -38,6 +39,7 @@ export function Header({
           aria-label="Main navigation"
           id="main-navigation"
         >
+          <BuildMenu />
           {navigation.map(([href, label]) => (
             <a
               key={href}
@@ -60,7 +62,7 @@ export function Header({
             className="pub-btn pub-btn-primary pub-btn-small"
             href={authenticated ? "/new" : "/signup"}
           >
-            {authenticated ? "Create website" : "Get started"}
+            {authenticated ? "Create website" : "Get started"} <Arrow />
           </a>
           <button
             className="pub-menu-button"
@@ -91,25 +93,26 @@ export function Footer() {
         </div>
         <div className="pub-footer-col">
           <h2>Product</h2>
-          <a href="/features">Website builder</a>
+          <a href={movedPaths["/features"]}>Features</a>
           <a href="/templates">Templates</a>
-          <a href="/pricing">Pricing & hosting</a>
+          <a href="/pricing">Pricing</a>
           <a href="/enterprise">Enterprise</a>
-          <a href="/new">Start a website</a>
         </div>
         <div className="pub-footer-col">
           <h2>Resources</h2>
-          <a href="/help">Guides & help</a>
-          <a href="/migrate">Move from Shopify or Wix</a>
-          <a href="/help/publish">Publishing a website</a>
-          <a href="/workspace">Your workspace</a>
-          <a href="/editor">Continue your draft</a>
+          <a href="/help">Help center</a>
+          <a href="/migrate">Migrate from Shopify or Wix</a>
+          <a href="/help/publish">Publishing guide</a>
         </div>
         <div className="pub-footer-col">
           <h2>Company</h2>
-          <a href="/about">Our approach</a>
-          <a href="/privacy">Data & privacy</a>
+          <a href={movedPaths["/about"]}>About</a>
+          <a href={BRAND_SITE}>Skynoveau</a>
+          <a href="/privacy">Privacy</a>
         </div>
+      </div>
+      <div className="pub-container pub-footer-mark" aria-hidden="true">
+        Skynoveau
       </div>
       <div className="pub-container pub-footer-bottom">
         <span>© {new Date().getFullYear()} Skynoveau</span>
@@ -148,14 +151,16 @@ export function Shell({
 }
 export function FinalCTA() {
   return (
-    <div className="pub-container">
-      <section className="pub-cta" data-reveal>
-        <h2>
-          Your website starts here.
-          <br />
-          <span className="pub-gradient-text">Make it your own.</span>
-        </h2>
-        <p>Start with a template or a blank canvas. No code required.</p>
+    <section className="pub-cta-band pub-final">
+      <div className="pub-container pub-cta" data-reveal>
+        <div>
+          <h2>
+            Your website starts here.
+            <br />
+            <span className="pub-gradient-text">Make it your own.</span>
+          </h2>
+          <p>Start with a template or a blank canvas. No code required.</p>
+        </div>
         <div className="pub-hero-actions">
           <a className="pub-btn pub-btn-primary" href="/templates">
             Find your starting point <Arrow />
@@ -164,7 +169,7 @@ export function FinalCTA() {
             Start from scratch
           </a>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

@@ -30,7 +30,7 @@
   --ui-accent: var(--fx-accent);
   --ui-accent-hover: var(--fx-accent-hover);
   --ui-accent-soft: var(--fx-accent-soft);
-  --ui-accent-border: rgba(124, 108, 255, 0.4);
+  --ui-accent-border: rgba(161, 161, 170, 0.4);
   --ui-accent-panel: var(--fx-surface-2);
   --ui-accent-panel-border: var(--fx-border-strong);
   --ui-highlight: var(--fx-accent-soft);
@@ -64,12 +64,23 @@ html body .studio.canvas-first .canvas-scroll {
   background-color: var(--e-canvas);
 }
 
-/* Panels: white cards on the canvas. */
+/* Panels: docked flush to the window edges, divided by a hairline. */
 html body .studio.canvas-first :is(.site-navigator, .context-drawer) {
   background: var(--e-surface);
   border: 0;
-  border-radius: 12px;
-  box-shadow: var(--e-card);
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (min-width: 900px) {
+  html body .studio.canvas-first .site-navigator {
+    margin: 0;
+    border-right: 1px solid var(--fx-border);
+  }
+  html body .studio.canvas-first .context-drawer {
+    margin: 0;
+    bottom: 0;
+    border-left: 1px solid var(--fx-border);
+  }
 }
 
 /* Fields in panels and dialogs. */

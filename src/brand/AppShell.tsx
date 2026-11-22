@@ -17,6 +17,7 @@ import "./brand.css";
 import "./admin.css";
 import "./polish.css";
 import "./finish-store.css";
+import "./workspace-bento.css";
 
 export type ShellArea =
   "websites" | "templates" | "insights" | "store" | "app" | "account";
@@ -70,8 +71,6 @@ const STORE_NAV: { label: string; items: [string, string][] }[] = [
     ],
   },
 ];
-/** Recent websites listed under "Your websites". */
-const SIDEBAR_SITES = 4;
 
 /**
  * The frame every signed-in page shares: a top bar with the trail and the
@@ -127,9 +126,6 @@ export function AppShell({
       live = false;
     };
   }, [session.account]);
-  const recent = [...sites]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, SIDEBAR_SITES);
   const current = new URLSearchParams(location.search).get("site");
   // The account menu closes on any click outside it, like a real menu.
   useEffect(() => {
@@ -276,26 +272,7 @@ export function AppShell({
               </small>
             ),
           )}
-          {recent.length > 0 && (
-            <div className="dashboard-nav-sites">
-              {recent.map((site) => (
-                <a
-                  key={site.id}
-                  href={`/editor?site=${site.id}`}
-                  aria-current={current === site.id ? "true" : undefined}
-                  title={`Open ${site.name} in the editor`}
-                >
-                  <i
-                    className={site.publishedRelease ? "is-live" : ""}
-                    aria-label={site.publishedRelease ? "Live" : "Draft"}
-                  />
-                  {site.name}
-                </a>
-              ))}
-            </div>
-          )}
           {link("templates", "/workspace/templates", "panel", "Templates")}
-          {link(null, "/editor", "edit", "Browser draft")}
           <p className="dashboard-nav-label">This website</p>
           {link(
             "insights",
@@ -327,9 +304,12 @@ export function AppShell({
                 "layers",
                 "Business app",
               )}
-          {STORE_NAV.map((group) => (
+          {/* Store: every section is listed, on every page. */}
+          {STORE_NAV.map((group, i) => (
             <Fragment key={group.label}>
-              <p className="dashboard-nav-label">{group.label}</p>
+              <p className="dashboard-nav-label">
+                {i === 0 ? "Store" : "Store settings"}
+              </p>
               {group.items.map(([label, icon]) => {
                 const active = area === "store" && storeSection === label;
                 const href = `/commerce?${current ? `site=${current}&` : ""}section=${label.split(" ")[0].toLowerCase()}`;
@@ -340,7 +320,7 @@ export function AppShell({
                     aria-current={active ? "page" : undefined}
                     onClick={(event) => {
                       // On the store page, switch sections without a reload.
-                      if (!onStoreSection) return;
+                      if (area !== "store" || !onStoreSection) return;
                       event.preventDefault();
                       onStoreSection(label);
                       setNavOpen(false);
