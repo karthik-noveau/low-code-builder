@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Icon } from "../../studio/Icon";
 import { Field, IconButton } from "../../studio/ui";
 import { useStudio } from "../../studio/store";
-import type { Device, Section } from "../../studio/model";
+import { sectionIcon, type Device, type Section } from "../../studio/model";
 import type { MediaTarget } from "../../studio/Inspector";
 import { pathTo, type Node, type PropValue } from "../model";
 import { BLOCKS, createNode, nodeLabel } from "../registry";
@@ -70,6 +70,20 @@ export function NodeInspector({
   const store = useStudio();
   const root = section.root!;
   const isRoot = node.id === root.id;
+  /** Where the section sits: "Home · section 2 of 6", or on every page. */
+  const place = (() => {
+    const { project } = store;
+    if (project.header.some((s) => s.id === section.id))
+      return "On every page · top";
+    if (project.footer.some((s) => s.id === section.id))
+      return "On every page · bottom";
+    for (const page of project.pages) {
+      const at = page.sections.findIndex((s) => s.id === section.id);
+      if (at >= 0)
+        return `${page.name} · section ${at + 1} of ${page.sections.length}`;
+    }
+    return "Section";
+  })();
   const def = BLOCKS[node.type];
   const container = !!def.container;
   // Data blocks (and blocks inside a repeat) also get a Data tab.
@@ -152,10 +166,10 @@ export function NodeInspector({
       // The button's text only matters once there is a button.
       !(spec.key === "moreLabel" && node.props.more !== true) &&
       (!click?.length ||
-      !(
-        spec.kind === "link" ||
-        (node.type === "button" && spec.key === "newTab")
-      )),
+        !(
+          spec.kind === "link" ||
+          (node.type === "button" && spec.key === "newTab")
+        )),
   );
   const fields = def.fields.length > 0 && (
     <div className="inspector-group node-fields">
@@ -313,14 +327,14 @@ export function NodeInspector({
     <aside className="inspector node-inspector">
       <div className="inspector-heading node-heading">
         <span className="node-heading-icon" aria-hidden="true">
-          <Icon name={isRoot ? "panel" : def.icon} size={16} />
+          <Icon name={isRoot ? sectionIcon(section) : def.icon} size={16} />
         </span>
         <span className="node-heading-text">
           <strong>{name}</strong>
           <small>
             {/* The type, unless the name already says it ("Heading · in Copy"
                 reads as "in Copy"). */}
-            {isRoot ? "Section" : name !== def.label && def.label}
+            {isRoot ? place : name !== def.label && def.label}
             {parent && (
               <>
                 {name !== def.label ? " · in " : "In "}
@@ -466,7 +480,7 @@ export function NodeInspector({
           onClick={() => {
             const locked = selectionLock("duplicate");
             if (locked) return notify(locked);
-            duplicateSelected();
+            if (!duplicateSelected()) return;
             notify(
               isRoot ? "Section duplicated" : "Block duplicated",
               undoAction,

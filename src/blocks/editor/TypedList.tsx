@@ -4,7 +4,7 @@
  * Double-click a point to type into it. Enter starts a new point after it
  * (splitting it at the caret), Backspace at the start of a point joins it to
  * the one before (an empty one goes), ↑/↓ move between points. The whole
- * typing session is saved as one change (one undo step); Escape cancels it.
+ * typing session is saved as one change (one undo step); Escape saves it too.
  */
 import { useState, type ReactNode } from "react";
 import type { Node, PropValue } from "../model";

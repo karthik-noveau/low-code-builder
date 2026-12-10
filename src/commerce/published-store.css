@@ -1,0 +1,27 @@
+html,
+body,
+#shopper {
+  height: 100%;
+  margin: 0;
+}
+#shopper .storefront {
+  --s-accent: var(--merchant-accent);
+  --s-radius: var(--merchant-radius);
+  --fx-font-display: var(--merchant-heading);
+}
+#shopper
+  .storefront
+  :is(
+    .store-cart-button,
+    .commerce-button:not(.secondary),
+    .store-collections button[aria-pressed="true"]
+  ) {
+  color: var(--merchant-on-accent) !important;
+  border-radius: var(--merchant-radius);
+}
+#shopper
+  .storefront
+  :is(.store-cart-button, .commerce-button:not(.secondary)):hover {
+  background: var(--merchant-accent);
+  filter: brightness(0.92);
+}

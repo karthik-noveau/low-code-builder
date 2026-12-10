@@ -3,18 +3,22 @@ import { useStudio } from "./store";
 import { Icon } from "./Icon";
 import { IconButton } from "./ui";
 import { ActionMenu } from "./ActionMenu";
-import { sectionMeta, type Section } from "./model";
+import { sectionIcon, type Section } from "./model";
+import { lockNotice } from "../blocks/lock";
 import {
   placeSectionAt,
   type Notify,
   type SectionList,
 } from "../blocks/editor/actions";
 
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
 export function Navigator({
   view = "pages",
   onView,
   layers,
-  onAddBlock,
   onNavigate,
   hovered,
   onHover,
@@ -22,6 +26,7 @@ export function Navigator({
   onPageSettings,
   onAddPage,
   onAdd,
+  onAddBlock,
   onStyles,
   onMedia,
   onHelp,
@@ -34,6 +39,9 @@ export function Navigator({
   issueCount,
   onClose,
   notify,
+  onSettings,
+  activeTool = null,
+  onCommands,
 }: {
   /** The site map (pages and sections) or the open page's layers. */
   view?: "pages" | "layers";
@@ -61,11 +69,16 @@ export function Navigator({
   issueCount: number;
   onClose: () => void;
   notify: Notify;
+  /** Opens site settings (the rail's last item). */
+  onSettings?: () => void;
+  /** The open utility panel, so its rail item shows as active. */
+  activeTool?: "theme" | "assets" | "settings" | null;
+  /** Opens the command menu (⌘K). */
+  onCommands?: () => void;
 }) {
   const store = useStudio();
   const { project } = store;
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<string | null>(null);
   /** The section being dragged, and where it would land. */
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<{
@@ -84,7 +97,6 @@ export function Navigator({
       page.sections.some(matches),
   );
   const navigate = (id: string, keepNavigator = false) => {
-    setCollapsed(null);
     onNavigate(id, keepNavigator);
   };
   const select = (id: string, pageId?: string) => {
@@ -177,7 +189,7 @@ export function Navigator({
         title={s.title ? `${s.name} · ${s.title}` : s.name}
         onClick={() => select(s.id, pageId)}
       >
-        <Icon name={sectionMeta[s.type].icon} size={14} />
+        <Icon name={sectionIcon(s)} size={14} />
         <span>{s.name}</span>
         {s.root?.locked && <Icon name="lock" size={12} />}
         {s.hidden && <Icon name="eyeOff" size={12} />}
@@ -195,8 +207,9 @@ export function Navigator({
             icon: "copy",
             run: () => {
               if (pageId) navigate(pageId);
-              store.duplicateSection(s.id);
-              onSelect(useStudio.getState().selected!);
+              const id = store.duplicateSection(s.id);
+              if (!id) return;
+              onSelect(id);
               notify("Section duplicated");
             },
           },
@@ -224,10 +237,12 @@ export function Navigator({
             label: "Delete section",
             icon: "trash",
             danger: true,
-            disabled: !!s.root?.locked,
             run: () => {
-              store.removeSection(s.id);
-              notify("Section deleted. Use Undo to restore it.");
+              const locked =
+                s.root && lockNotice(s.root, s.root.id, "delete", s.name);
+              if (locked) return notify(locked);
+              if (store.removeSection(s.id))
+                notify("Section deleted. Use Undo to restore it.");
             },
           },
         ]}
@@ -237,134 +252,292 @@ export function Navigator({
   const shared = [...project.header, ...project.footer].filter(
     (s) => !search || matches(s),
   );
+  const page =
+    project.pages.find((p) => p.id === store.activePage) ?? project.pages[0];
+  const pageIndex = project.pages.indexOf(page);
+  const hiddenCount = page.sections.filter((s) => s.hidden).length;
+  /** The site map shows while searching, even from Layers. */
+  const showMap = view === "pages" || !!search;
+  const railItem = (
+    label: string,
+    icon: Parameters<typeof Icon>[0]["name"],
+    run: () => void,
+    active = false,
+    extra?: ReactNode,
+  ) => (
+    <button
+      type="button"
+      className={`rail-item ${active ? "is-active" : ""}`}
+      aria-pressed={active}
+      onClick={run}
+      title={label}
+    >
+      <Icon name={icon} size={18} />
+      <span>{label}</span>
+      {extra}
+    </button>
+  );
   return (
-    <aside className="site-navigator" aria-label="Website navigator">
-      <div className="navigator-title">
-        {onView ? (
-          <div className="navigator-views" role="tablist" aria-label="Show">
-            {(["pages", "layers"] as const).map((v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                className={view === v ? "selected" : ""}
-                onClick={() => onView(v)}
-              >
-                <Icon name={v === "pages" ? "pages" : "layers"} size={14} />
-                {v === "pages" ? "Pages" : "Layers"}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div>
-            <strong>Website</strong>
-            <span className="navigator-count">
-              {project.pages.length} pages
-            </span>
-          </div>
-        )}
-        <IconButton icon="panel" label="Hide site map" onClick={onClose} />
-      </div>
-      {view === "layers" && (
-        <>
-          <div className="navigator-insert-row">
-            <button className="navigator-insert" onClick={onAdd}>
-              <Icon name="plus" size={16} />
-              <span>Section</span>
+    <aside className="site-navigator has-rail" aria-label="Website navigator">
+      <nav className="editor-rail" aria-label="Editor tools">
+        <div className="rail-views" role="tablist" aria-label="Show">
+          {(["layers", "pages"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              className={`rail-item ${view === v && !activeTool ? "is-active" : ""}`}
+              onClick={() => onView?.(v)}
+            >
+              <Icon name={v === "pages" ? "pages" : "layers"} size={18} />
+              <span>{v === "pages" ? "Pages" : "Layers"}</span>
             </button>
-            <button className="navigator-insert" onClick={onAddBlock ?? onAdd}>
-              <Icon name="plus" size={16} />
-              <span>Block</span>
-            </button>
-          </div>
-          <div className="navigator-scroll">{layers}</div>
-        </>
-      )}
-      {/* The site map stays mounted under Layers (its search and folds keep). */}
-      <div className="navigator-search" hidden={view === "layers"}>
-        <Icon name="search" size={15} />
-        <input
-          aria-label="Find pages or sections"
-          placeholder="Find a page or section…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {query && (
-          <IconButton
-            icon="x"
-            label="Clear navigator search"
-            onClick={() => setQuery("")}
-          />
-        )}
-      </div>
-      <button
-        className="navigator-insert"
-        onClick={onAdd}
-        aria-label="Insert a section"
-        hidden={view === "layers"}
-      >
-        <Icon name="plus" size={17} />
-        <span>Add section</span>
-      </button>
-      <div
-        className="navigator-scroll navigator-pages-view"
-        hidden={view === "layers"}
-      >
-        <div className="navigator-group-label">
-          <span>{search ? "Search results" : "Pages"}</span>
-          <button
-            className="navigator-new-page"
-            onClick={onAddPage}
-            aria-label="Add page"
-          >
-            <Icon name="plus" size={14} />
-            Add page
-          </button>
+          ))}
         </div>
-        <div className="navigator-pages">
-          {pages.map((page) => {
-            const active = page.id === store.activePage;
-            const expanded = !!search || (active && collapsed !== page.id);
-            const sections = search
-              ? page.sections.filter(matches)
-              : page.sections;
-            const index = project.pages.indexOf(page);
-            return (
-              <div
-                className={`navigator-page-group ${active ? "current" : ""}`}
-                key={page.id}
+        <hr />
+        {railItem("Styles", "palette", onStyles, activeTool === "theme")}
+        {railItem("Media", "image", onMedia, activeTool === "assets")}
+        <button
+          type="button"
+          className="rail-item"
+          onClick={onSaved}
+          title="Saved sections"
+        >
+          <Icon name="folder" size={18} />
+          <span>
+            Saved<span className="sr-only"> sections</span>
+          </span>
+          <small
+            className={`rail-count${project.savedSections?.length ? "" : " is-zero"}`}
+          >
+            {project.savedSections?.length || 0}
+          </small>
+        </button>
+        <hr />
+        <button
+          type="button"
+          className="rail-item"
+          onClick={onData}
+          title="Data"
+        >
+          <Icon name="columns" size={18} />
+          <span>Data</span>
+          <small
+            className={`rail-count${project.collections?.length ? "" : " is-zero"}`}
+          >
+            {project.collections?.length || 0}
+          </small>
+        </button>
+        {railItem("Inbox", "mail", onInbox)}
+        {onApp && railItem("App", "activity", onApp)}
+        <span className="rail-grow" />
+        <button
+          type="button"
+          className="rail-item"
+          onClick={onReview}
+          aria-label={
+            issueCount > 0
+              ? `Review site, ${issueCount} ${issueCount === 1 ? "issue" : "issues"}`
+              : "Review site"
+          }
+          title="Review site"
+        >
+          <Icon name={issueCount ? "checklist" : "check"} size={18} />
+          <span aria-hidden="true">Review</span>
+          {issueCount > 0 && (
+            <b className="rail-badge" aria-hidden="true">
+              {issueCount}
+            </b>
+          )}
+        </button>
+        {onSettings &&
+          railItem(
+            "Settings",
+            "settings",
+            onSettings,
+            activeTool === "settings",
+          )}
+        <div className="rail-mini">
+          <IconButton icon="grid" label="Templates" onClick={onTemplates} />
+          <IconButton icon="help" label="Help" onClick={onHelp} />
+          <IconButton icon="panel" label="Hide site map" onClick={onClose} />
+        </div>
+      </nav>
+      <div className="navigator-panel">
+        <div className="navigator-head">
+          <div className="navigator-page-picker">
+            <label className="page-dropdown">
+              <Icon name={pageIndex === 0 ? "home" : "pages"} size={15} />
+              <span className="page-dropdown-text">
+                <strong>{page.name}</strong>
+                <small>{pageIndex === 0 ? "/" : `/${page.slug}`}</small>
+              </span>
+              <Icon name="down" size={13} />
+              <select
+                aria-label="Current page"
+                value={page.id}
+                onChange={(e) => navigate(e.target.value)}
               >
-                <div className={`navigator-page-row ${active ? "active" : ""}`}>
-                  <button
-                    className="page-disclosure"
-                    aria-label={`${expanded ? "Collapse" : "Expand"} ${page.name} sections`}
-                    aria-expanded={expanded}
-                    onClick={() => {
-                      if (active) setCollapsed(expanded ? page.id : null);
-                      else navigate(page.id, true);
-                    }}
-                  >
-                    <Icon name={expanded ? "down" : "chevron"} size={12} />
-                  </button>
-                  <button
-                    className="navigator-page-select"
-                    aria-current={active ? "page" : undefined}
-                    title={`${page.name} · /${page.slug}`}
-                    onClick={() => navigate(page.id)}
-                  >
-                    <Icon name={index === 0 ? "home" : "pages"} size={15} />
-                    <strong>{page.name}</strong>
-                  </button>
+                {project.pages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="navigator-add"
+              onClick={onAdd}
+              aria-label="Insert a section"
+              title="Add a section"
+            >
+              <Icon name="plus" size={17} />
+            </button>
+          </div>
+          <div className="navigator-search">
+            <Icon name="search" size={15} />
+            <input
+              aria-label="Find pages or sections"
+              placeholder="Search or jump to…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.stopPropagation();
+                if (query) setQuery("");
+                else event.currentTarget.blur();
+              }}
+            />
+            {query ? (
+              <IconButton
+                icon="x"
+                label="Clear navigator search"
+                onClick={() => setQuery("")}
+              />
+            ) : (
+              <button
+                type="button"
+                className="navigator-kbd"
+                onClick={onCommands}
+                title="Find anything, do anything"
+                aria-label="Open the command menu"
+                tabIndex={-1}
+              >
+                {isMac ? "⌘K" : "Ctrl K"}
+              </button>
+            )}
+          </div>
+        </div>
+        {view === "layers" && (
+          // Hidden, not removed, while searching: open rows stay open.
+          <div className="navigator-scroll" hidden={showMap}>
+            {layers}
+          </div>
+        )}
+        <div
+          className="navigator-scroll navigator-pages-view"
+          hidden={!showMap}
+        >
+          {search ? (
+            <>
+              <div className="navigator-group-label">
+                <span>Search results</span>
+              </div>
+              <div className="navigator-pages">
+                {pages.map((p) => {
+                  const sections = p.sections.filter(matches);
+                  return (
+                    <div className="navigator-page-group" key={p.id}>
+                      <div className="navigator-page-row">
+                        <button
+                          className="navigator-page-select"
+                          title={`${p.name} · /${p.slug}`}
+                          onClick={() => navigate(p.id)}
+                        >
+                          <Icon
+                            name={
+                              project.pages.indexOf(p) === 0 ? "home" : "pages"
+                            }
+                            size={15}
+                          />
+                          <strong>{p.name}</strong>
+                        </button>
+                      </div>
+                      <div className="page-outline">
+                        {sections.map((s) =>
+                          row(s, p.sections.indexOf(s), p.sections, p.id),
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {shared.length > 0 && (
+                <div className="navigator-shared">
+                  <div className="navigator-group-label">
+                    <span>On every page</span>
+                  </div>
+                  {shared.map((s) => {
+                    const list = project.header.includes(s)
+                      ? "header"
+                      : "footer";
+                    const all = project[list];
+                    return row(s, all.indexOf(s), all, undefined, list);
+                  })}
+                </div>
+              )}
+              {!pages.length && !shared.length && (
+                <div className="navigator-empty">
+                  <strong>No matches</strong>
+                  <p>Try a page name, section, or a word from your content.</p>
+                  <button onClick={() => setQuery("")}>Clear search</button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {(project.header.length + project.footer.length > 0 ||
+                dragging) && (
+                <div className="navigator-shared">
+                  <div className="navigator-group-label">
+                    <span>On every page</span>
+                    <Icon name="globe" size={13} />
+                  </div>
+                  {(["header", "footer"] as const).map((list) => {
+                    const all = project[list];
+                    return [
+                      ...all.map((s) =>
+                        row(s, all.indexOf(s), all, undefined, list),
+                      ),
+                      dragging && (
+                        <Fragment key={`end:${list}`}>
+                          {listEnd(
+                            list,
+                            `Drop here: ${list === "header" ? "top" : "bottom"} of every page`,
+                          )}
+                        </Fragment>
+                      ),
+                    ];
+                  })}
+                </div>
+              )}
+              <div className="navigator-page-group current">
+                <div className="navigator-group-label">
+                  <span>This page · {page.sections.length}</span>
                   <ActionMenu
                     label={`Actions for ${page.name}`}
                     actions={[
                       {
                         label: "Page settings & SEO",
                         icon: "settings",
-                        run: () => {
-                          navigate(page.id);
-                          onPageSettings();
-                        },
+                        run: () => onPageSettings(),
+                      },
+                      {
+                        label: "Add page",
+                        icon: "plus",
+                        run: onAddPage,
                       },
                       {
                         label: "Duplicate page",
@@ -378,21 +551,22 @@ export function Navigator({
                       {
                         label: "Move page up",
                         icon: "up",
-                        disabled: index <= 1,
+                        disabled: pageIndex <= 1,
                         run: () => store.movePage(page.id, -1),
                       },
                       {
                         label: "Move page down",
                         icon: "down",
                         disabled:
-                          index === 0 || index === project.pages.length - 1,
+                          pageIndex === 0 ||
+                          pageIndex === project.pages.length - 1,
                         run: () => store.movePage(page.id, 1),
                       },
                       {
                         label: "Delete page",
                         icon: "trash",
                         danger: true,
-                        disabled: index === 0,
+                        disabled: pageIndex === 0,
                         run: () => {
                           store.removePage(page.id);
                           notify("Page deleted. Use Undo to restore it.");
@@ -401,128 +575,121 @@ export function Navigator({
                     ]}
                   />
                 </div>
-                {expanded && (
-                  <div className="page-outline">
-                    {sections.map((s) =>
-                      row(
-                        s,
-                        page.sections.indexOf(s),
-                        page.sections,
-                        page.id,
-                        active ? "page" : undefined,
-                      ),
-                    )}
-                    {active &&
-                      dragging &&
-                      listEnd("page", `Drop here: only on ${page.name}`)}
-                    {!page.sections.length && !search && !dragging && (
-                      <p className="outline-empty">
-                        Your page is a blank canvas.
-                      </p>
-                    )}
-                    {active && !search && (
-                      <button className="outline-add" onClick={onAdd}>
-                        <Icon name="plus" size={14} />
-                        Add section
-                      </button>
-                    )}
-                  </div>
+                <div className="page-outline">
+                  {page.sections.map((s, i) =>
+                    row(s, i, page.sections, page.id, "page"),
+                  )}
+                  {dragging &&
+                    listEnd("page", `Drop here: only on ${page.name}`)}
+                  {!page.sections.length && !dragging && (
+                    <p className="outline-empty">
+                      Your page is a blank canvas.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="navigator-other-pages">
+                <div className="navigator-group-label">
+                  <span>Other pages</span>
+                  <button
+                    className="navigator-new-page"
+                    onClick={onAddPage}
+                    aria-label="Add page"
+                  >
+                    <Icon name="plus" size={14} />
+                  </button>
+                </div>
+                {project.pages
+                  .filter((p) => p.id !== page.id)
+                  .map((p) => {
+                    const at = project.pages.indexOf(p);
+                    return (
+                      <div className="navigator-page-row" key={p.id}>
+                        <button
+                          className="navigator-page-select"
+                          title={`${p.name} · /${p.slug}`}
+                          onClick={() => navigate(p.id)}
+                        >
+                          <Icon name={at === 0 ? "home" : "pages"} size={15} />
+                          <strong>{p.name}</strong>
+                          <small>{at === 0 ? "/" : `/${p.slug}`}</small>
+                        </button>
+                        <ActionMenu
+                          label={`Actions for ${p.name}`}
+                          actions={[
+                            {
+                              label: "Page settings & SEO",
+                              icon: "settings",
+                              run: () => {
+                                navigate(p.id);
+                                onPageSettings();
+                              },
+                            },
+                            {
+                              label: "Duplicate page",
+                              icon: "copy",
+                              run: () => {
+                                const id = store.duplicatePage(p.id);
+                                if (id) navigate(id);
+                                notify("Page duplicated with all its sections");
+                              },
+                            },
+                            {
+                              label: "Move page up",
+                              icon: "up",
+                              disabled: at <= 1,
+                              run: () => store.movePage(p.id, -1),
+                            },
+                            {
+                              label: "Move page down",
+                              icon: "down",
+                              disabled:
+                                at === 0 || at === project.pages.length - 1,
+                              run: () => store.movePage(p.id, 1),
+                            },
+                            {
+                              label: "Delete page",
+                              icon: "trash",
+                              danger: true,
+                              disabled: at === 0,
+                              run: () => {
+                                store.removePage(p.id);
+                                notify("Page deleted. Use Undo to restore it.");
+                              },
+                            },
+                          ]}
+                        />
+                      </div>
+                    );
+                  })}
+                {project.pages.length === 1 && (
+                  <p className="outline-empty">
+                    No other pages yet. Use + to add one.
+                  </p>
                 )}
               </div>
-            );
-          })}
+            </>
+          )}
         </div>
-        {!pages.length && !shared.length && (
-          <div className="navigator-empty">
-            <strong>No matches</strong>
-            <p>Try a page name, section, or a word from your content.</p>
-            <button onClick={() => setQuery("")}>Clear search</button>
+        <div className="navigator-foot">
+          <div className="navigator-foot-actions">
+            <button className="outline-add" onClick={onAdd}>
+              <Icon name="plus" size={14} />
+              Add section
+            </button>
+            {view === "layers" && onAddBlock && (
+              <button className="outline-add" onClick={onAddBlock}>
+                <Icon name="plus" size={14} />
+                Add block
+              </button>
+            )}
           </div>
-        )}
-        {(shared.length > 0 || dragging) && (
-          <div className="navigator-shared">
-            <div className="navigator-group-label">
-              <span>Shared sections</span>
-              <span className="shared-caption">All pages</span>
-            </div>
-            {(["header", "footer"] as const).map((list) => {
-              const all = project[list];
-              return [
-                ...all
-                  .filter((s) => !search || matches(s))
-                  .map((s) => row(s, all.indexOf(s), all, undefined, list)),
-                dragging && (
-                  <Fragment key={`end:${list}`}>
-                    {listEnd(
-                      list,
-                      `Drop here: ${list === "header" ? "top" : "bottom"} of every page`,
-                    )}
-                  </Fragment>
-                ),
-              ];
-            })}
-          </div>
-        )}
-      </div>
-      <div className="navigator-tools" hidden={view === "layers"}>
-        <button
-          className="navigator-design-kit"
-          onClick={onStyles}
-          title="Colours, fonts and the site's personality"
-        >
-          <Icon name="palette" size={16} />
-          <span className="design-kit-copy">
-            <strong>Site styles</strong>
-          </span>
-          <span className="theme-dots">
-            <i style={{ background: project.theme.background }} />
-            <i style={{ background: project.theme.accent }} />
-            <i style={{ background: project.theme.color }} />
-          </span>
-        </button>
-        <button onClick={onData}>
-          <Icon name="layers" size={16} />
-          <span>Data</span>
-          <small>{project.collections?.length || 0}</small>
-        </button>
-        <button onClick={onInbox}>
-          <Icon name="mail" size={16} />
-          <span>Inbox</span>
-        </button>
-        {onApp && (
-          <button onClick={onApp}>
-            <Icon name="activity" size={16} />
-            <span>App</span>
-            <small>{project.app ? project.app.forms.length : "New"}</small>
-          </button>
-        )}
-        <button onClick={onSaved}>
-          <Icon name="folder" size={16} />
-          <span>
-            Saved<span className="sr-only"> sections</span>
-          </span>
-          <small>{project.savedSections?.length || 0}</small>
-        </button>
-        <button onClick={onMedia}>
-          <Icon name="image" size={16} />
-          <span>Media</span>
-        </button>
-        <button onClick={onTemplates}>
-          <Icon name="grid" size={16} />
-          <span>Templates</span>
-        </button>
-      </div>
-      <div className="navigator-bottom">
-        <button
-          className="review-link"
-          onClick={onReview}
-          aria-label="Review site"
-        >
-          <Icon name={issueCount ? "checklist" : "check"} size={15} />
-          <span>Review site</span>
-          {issueCount > 0 && <b>{issueCount}</b>}
-        </button>
-        <IconButton icon="help" label="Help" onClick={onHelp} />
+          <p className="navigator-count-line">
+            {page.sections.length}{" "}
+            {page.sections.length === 1 ? "section" : "sections"}
+            {hiddenCount > 0 && ` · ${hiddenCount} hidden`}
+          </p>
+        </div>
       </div>
     </aside>
   );

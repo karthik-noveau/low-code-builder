@@ -51,6 +51,7 @@ export function MarketingPanel({
   canManage: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const storeUrl = data.storefrontUrl || `${location.origin}/store?site=${siteId}`;
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [name, setName] = useState("");
@@ -302,7 +303,7 @@ export function MarketingPanel({
               value={body}
               maxLength={8000}
               rows={8}
-              placeholder={`Hi there,\n\nOur new collection is here: ${location.origin}/store?site=${siteId}`}
+              placeholder={`Hi there,\n\nOur new collection is here: ${storeUrl}`}
               onChange={(e) => setBody(e.target.value)}
             />
           </label>
@@ -333,7 +334,7 @@ export function MarketingPanel({
                 <input
                   value={look.buttonUrl}
                   maxLength={2000}
-                  placeholder={`${location.origin}/store?site=${siteId}`}
+                  placeholder={storeUrl}
                   onChange={(e) =>
                     setLookPart({ buttonUrl: e.target.value.trim() })
                   }

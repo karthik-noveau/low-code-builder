@@ -141,6 +141,9 @@ describe("owned domains", () => {
         )
       ).statusCode,
     ).toBe(404);
+    for (const file of ["shop.html", "account.html", "shop.js", "shop.css"])
+      expect((await route("/_store/" + file)).uri).toBe(`/sites/${siteId}/releases/${release}/_store/${file}`);
+    expect((await route("/_store/other.js")).statusCode).toBe(404);
     expect((await route("/project.forma.json")).statusCode).toBe(404);
     expect((await route("/", "unclaimed.mybusiness.com")).statusCode).toBe(404);
     expect(

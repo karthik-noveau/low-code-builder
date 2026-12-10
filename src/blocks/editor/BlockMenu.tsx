@@ -134,7 +134,7 @@ export function BlockMenu({
         icon: "copy",
         keys: `${MOD}D`,
         run: unlocked("duplicate", () => {
-          duplicateSelected();
+          if (!duplicateSelected()) return;
           reselect();
           notify(`${name} duplicated`, undoAction);
         }),

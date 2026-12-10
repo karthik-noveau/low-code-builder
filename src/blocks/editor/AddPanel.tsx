@@ -231,10 +231,11 @@ export function AddPanel({
     useBlocksUi.setState({ preview });
   const addPreset = (preset: Preset) => {
     const id = insertPreset(preset.id, after);
+    showPreview(null);
+    if (!id) return;
     rememberRecent(`preset:${preset.id}`);
     setRecent(recentItems());
-    showPreview(null);
-    if (id) onSection(id, preset.name);
+    onSection(id, preset.name);
   };
   const addBlock = (type: NodeType) => {
     const id = insertBlock(type);

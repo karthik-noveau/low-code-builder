@@ -55,6 +55,7 @@ jobs:
           name: forma-${{ github.sha }}
           path: |
             dist/
+            .build/shopper.*
             .build/lambda.js
             .build/images/
             .build/stack.json

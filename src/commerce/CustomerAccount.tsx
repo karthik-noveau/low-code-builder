@@ -127,7 +127,7 @@ export function CustomerAccount({ siteId }: { siteId: string }) {
     <div className="commerce-app storefront">
       <div className="store-shell">
         <header className="store-header">
-          <a href={`/store?site=${siteId}`} className="store-logo store-back">
+          <a href={shopperHref(siteId, "shop")} className="store-logo store-back">
             ← Back to store
           </a>
           {token && !closed && (
@@ -163,7 +163,7 @@ export function CustomerAccount({ siteId }: { siteId: string }) {
                 placed, contact the store with your order number.
               </p>
               <div className="commerce-actions">
-                <a className="commerce-button" href={`/store?site=${siteId}`}>
+                <a className="commerce-button" href={shopperHref(siteId, "shop")}>
                   Back to store
                 </a>
               </div>
@@ -463,3 +463,4 @@ export function CustomerAccount({ siteId }: { siteId: string }) {
     </div>
   );
 }
+import { shopperHref } from "./published-store";

@@ -104,6 +104,10 @@ describe("commerce against DynamoDB Local", { concurrent: false }, () => {
         await admin("settings", "PUT", {
           ...data.settings,
           enabled: true,
+          headline: "Objects for the home",
+          introduction: "Made by our studio.",
+          catalogColumns: 3,
+          catalogImageShape: "square",
           markets: [
             {
               ...data.settings.markets[0],
@@ -127,6 +131,12 @@ describe("commerce against DynamoDB Local", { concurrent: false }, () => {
     const publicStore = await shop();
     expect(publicStore.data.settings.owner).toBeUndefined();
     expect(publicStore.data.sandbox).toBe(true);
+    expect(publicStore.data.settings).toMatchObject({ headline: "Objects for the home", introduction: "Made by our studio.", catalogColumns: 3, catalogImageShape: "square" });
+    const { headline: _headline, introduction: _introduction, catalogColumns: _columns, catalogImageShape: _shape, ...legacy } = publicStore.data.settings;
+    const preserved = await admin("settings", "PUT", legacy);
+    expect(preserved.data.settings).toMatchObject({ headline: _headline, introduction: _introduction, catalogColumns: _columns, catalogImageShape: _shape });
+    expect((await admin("settings", "PUT", { ...preserved.data.settings, catalogColumns: 30 })).status).toBe(422);
+    expect((await admin("settings", "PUT", { ...preserved.data.settings, catalogImageShape: "unknown" })).status).toBe(422);
   });
   it("creates variants and rejects invalid money, duplicate variants, and stale edits", async () => {
     const input = {
@@ -504,6 +514,11 @@ describe("commerce against DynamoDB Local", { concurrent: false }, () => {
         )
       ).status,
     ).toBe(403);
+    // Shopper mail (sign-in codes) and contact messages stay out of a viewer's reach.
+    const seen = (await admin("", "GET", undefined, viewer))
+      .data as CommerceOverview;
+    expect(seen.outbox).toEqual([]);
+    expect(seen.submissions).toEqual([]);
     const data = (await admin()).data as CommerceOverview;
     expect((await admin("settings", "PUT", data.settings, editor)).status).toBe(
       403,
@@ -685,7 +700,28 @@ describe("commerce against DynamoDB Local", { concurrent: false }, () => {
     expect(html).toContain("Handmade planter");
     expect(html).toContain("rl-products");
     expect(html).toContain(`product=${product.id}`);
-    expect(html).toContain(`/store?site=${site}`);
+    expect(html).toContain('href="./_store/shop.html"');
+    const shopUrl = new URL("_store/shop.html", published.url);
+    for (const [name, mime] of [["shop.html", "text/html"], ["account.html", "text/html"], ["shop.js", "text/javascript"], ["shop.css", "text/css"]]) {
+      const asset = await fetch(new URL(name, shopUrl));
+      expect(asset.status).toBe(200);
+      expect(asset.headers.get("content-type")).toContain(mime);
+      if (name.endsWith(".html")) {
+        const markup = await asset.text();
+        expect(markup).toContain(`data-site="${site}"`);
+        expect(markup).toContain(`/releases/${published.publishedRelease}/_store/shop.js`);
+      }
+    }
+    expect((await admin()).data.storefrontUrl).toBe(shopUrl.href);
+    const subscriber = `published-${randomUUID()}@local.test`;
+    expect((await shop("forms", { kind: "newsletter", email: subscriber, consent: true })).status).toBe(201);
+    const welcome = (await admin()).data.outbox.find((mail: {to: string}) => mail.to === subscriber);
+    expect(welcome.body).toContain(shopUrl.href + "?unsubscribe=");
+    const preflight = await fetch(base + `/store/${site}/cart`, {
+      method: "OPTIONS", headers: { origin: shopUrl.origin, "access-control-request-method": "POST", "access-control-request-headers": "content-type" },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(shopUrl.origin);
     const current = ((await admin()).data as CommerceOverview).products.find(
       (p) => p.id === product.id,
     )!;

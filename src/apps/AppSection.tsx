@@ -1007,6 +1007,15 @@ export function PlainResult({
   );
 }
 /** The working part of an app section (the heading is the section's). */
+export function FormStartLink({ link }: { link?: AppLinks["start"] }) {
+  if (!link) return null;
+  return (
+    <p className="app-start-link">
+      <a href={link.href}>{link.label}</a>
+    </p>
+  );
+}
+
 export function AppFormMarkup({
   app,
   form,
@@ -1167,6 +1176,7 @@ export function AppFormMarkup({
           flow,
         )}
         {flow && identifyNote}
+        <FormStartLink link={links.start} />
       </form>,
     );
     if (live && flow) {
@@ -1324,6 +1334,7 @@ export function AppFormMarkup({
           <ErrorLine />
           {button(said.continue || "Continue", "arrow", flow, "continue")}
           {flow && identifyNote}
+          <FormStartLink link={links.start} />
           {live && flow && <Offline form={form} />}
         </form>,
       );
@@ -1418,6 +1429,7 @@ export function AppFormMarkup({
               <Icon name="arrow" size={16} />
             </button>
           </div>
+          {!who && <FormStartLink link={links.start} />}
           {live && (
             <noscript>
               <p className="app-preview-note">
@@ -1513,6 +1525,7 @@ export function AppFormMarkup({
               <span>{say("fieldsNote", form.copy.fieldsNote.trim())}</span>
             </p>
           )}
+          {!who && !pickers.length && <FormStartLink link={links.start} />}
         </form>,
       );
     if (live && form.payment) steps.push(<PayStep key="pay" />);

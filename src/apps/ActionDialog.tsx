@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
+  actionNoteLimit,
   checkLimits,
   fieldOf,
   formatAppValue,
@@ -135,6 +136,10 @@ export function ActionDialog({
     }
     if (action.note === "required" && !note.trim()) {
       setErrors({ note: danger ? "Add a reason." : "Add a note." });
+      return;
+    }
+    if (note.trim().length > actionNoteLimit(action)) {
+      setErrors({ note: `Use at most ${actionNoteLimit(action)} characters.` });
       return;
     }
     setErrors({});
@@ -286,7 +291,7 @@ export function ActionDialog({
                   id={noteId}
                   value={note}
                   rows={3}
-                  maxLength={500}
+                  maxLength={actionNoteLimit(action)}
                   data-autofocus={setFields.length ? undefined : true}
                   aria-invalid={errors.note ? true : undefined}
                   aria-describedby={`${noteId}-hint`}

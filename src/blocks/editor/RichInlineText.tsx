@@ -1,7 +1,7 @@
 /**
  * Heading and text blocks typed in place, with their formatting showing
  * (bold, italic, links, accent). Like InlineText otherwise: click selects,
- * double-click or Enter types, Escape cancels, ⌘Enter or clicking away saves.
+ * double-click or Enter types; Escape, ⌘Enter or clicking away saves.
  *
  * While typing, the element's content belongs to the browser and to
  * richDom.ts, not React: it is a separate element (keyed), filled from the
@@ -13,6 +13,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useInlineActivation } from "../../studio/inlineActivation";
 import {
   inlineLinks,
   MAX_INLINE_LINKS,
@@ -101,6 +102,7 @@ export function RichInlineText({
   ) => boolean;
 }) {
   const element = useRef<HTMLElement | null>(null);
+  const activation = useInlineActivation(onActivate);
   const latest = useRef({
     value,
     options,
@@ -225,7 +227,14 @@ export function RichInlineText({
       s.finished = true;
       let text = s.original;
       if (!s.cancelled) {
-        const typed = runs();
+        // Spaces typed at the very start or end are never meant to stay.
+        const typed = parseInline(
+          serializeInline(runs(), o()).replace(
+            /^[ \t\u00a0]+|[ \t\u00a0]+$/g,
+            "",
+          ),
+          o(),
+        );
         if (
           !sameMeaning(
             normalizeRuns(typed, o()),
@@ -274,6 +283,7 @@ export function RichInlineText({
     const k = e.key.toLowerCase();
     if (!editing) {
       if (e.key === "Enter" || e.key === "F2") {
+        activation.cancel();
         e.preventDefault();
         e.stopPropagation();
         onStartEdit?.();
@@ -316,11 +326,12 @@ export function RichInlineText({
       // A list point never holds a line break.
       if (e.key === "Enter") return stop();
     }
-    if (e.key === "Escape") {
+    if (e.key === "Cancel") {
       stop();
       if (session.current) session.current.cancelled = true;
       e.currentTarget.blur();
-    } else if (mod && e.key === "Enter") {
+    } else if (e.key === "Escape" || (mod && e.key === "Enter")) {
+      // Escape keeps what was typed, like leaving a text box; Cmd+Z undoes it.
       stop();
       e.currentTarget.blur();
     } else if (mod && !e.altKey && (k === "b" || k === "i" || k === "k")) {
@@ -353,7 +364,7 @@ export function RichInlineText({
       aria-label={label}
       aria-description={
         editing
-          ? "Escape cancels. Command or Control Enter saves. Command B, I and K: bold, italic and link for the selected words."
+          ? "Escape or Command/Control Enter saves; Command Z undoes. Command B, I and K: bold, italic and link for the selected words."
           : "Click for settings. Double-click or press Enter to edit text."
       }
       aria-multiline={editing || undefined}
@@ -363,11 +374,12 @@ export function RichInlineText({
         e.stopPropagation();
         if (!editing) {
           e.preventDefault();
-          onActivate?.();
+          activation.activate(e.detail);
         }
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
+        activation.cancel();
         if (editing) return;
         e.preventDefault();
         // Typing starts with the double-clicked word selected.
@@ -387,6 +399,7 @@ export function RichInlineText({
       }}
       onKeyDown={key}
       onBlur={(e) => {
+        activation.cancel();
         if (!editing) return;
         // The link box keeps the typing going.
         const to = e.relatedTarget as HTMLElement | null;

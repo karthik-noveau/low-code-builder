@@ -4,6 +4,7 @@ import { list, read } from "./commerce-data";
 import type { Product, StoreSettings } from "../src/commerce/types";
 import type { ProductPage } from "../src/studio/export";
 import { slugify } from "../src/studio/redirects";
+import { SHOP_PATH } from "../src/commerce/published-store";
 import {
   MAX_STORE_PRODUCTS,
   storePrice,
@@ -11,6 +12,7 @@ import {
 } from "../src/blocks/data/store";
 
 export interface CommerceBinding {
+  standalone?: boolean;
   shopUrl?: string;
   /** The catalogue as the website shows it, when the store puts it there. */
   products?: StoreProduct[];
@@ -23,36 +25,48 @@ export interface CommerceBinding {
   };
   checksum: string;
 }
-const storeUrl = (siteId: string) => {
-  const url = new URL("/store", config.editorOrigin);
-  url.searchParams.set("site", siteId);
-  return url;
-};
-/** The store's active products as published pages show them (data/store.ts). */
-export async function websiteProducts(
-  siteId: string,
-  settings: StoreSettings,
-): Promise<StoreProduct[]> {
-  return (await list<Product>(siteId, "PRODUCT"))
-    .filter((product) => product.status === "active")
+async function activeProducts(siteId: string) {
+  return (await list<Product>(siteId, "PRODUCT")).filter(
+    (product) => product.status === "active",
+  );
+}
+
+/** Only the featured product blocks need a limited, alphabetized selection. */
+function featuredProducts(
+  products: Product[],
+  currency: string,
+  productUrl: (id: string) => string,
+): StoreProduct[] {
+  return [...products]
     .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
     .slice(0, MAX_STORE_PRODUCTS)
-    .map((product) => {
-      const url = storeUrl(siteId);
-      url.searchParams.set("product", product.id);
-      return {
-        id: product.id,
-        title: product.title,
-        body: product.description,
-        image: product.image,
-        price: storePrice(
-          Math.min(...product.variants.map((v) => v.price)),
-          settings.currency,
-        ),
-        url: url.toString(),
-        category: product.collection,
-      };
-    });
+    .map((product) => ({
+      id: product.id,
+      title: product.title,
+      body: product.description,
+      image: product.image,
+      price: storePrice(
+        Math.min(...product.variants.map((v) => v.price)),
+        currency,
+      ),
+      url: productUrl(product.id),
+      category: product.collection,
+    }));
+}
+
+export async function websiteProducts(siteId: string, settings: StoreSettings) {
+  return featuredProducts(
+    await activeProducts(siteId),
+    settings.currency,
+    (id) => {
+      const url = new URL("/store", config.editorOrigin);
+      url.search = new URLSearchParams({
+        site: siteId,
+        product: id,
+      }).toString();
+      return url.href;
+    },
+  );
 }
 /** Whether the site's store is open for its website (locally and on AWS). */
 export const storeOnWebsite = (settings: StoreSettings | undefined) =>
@@ -62,27 +76,24 @@ export async function publicationCommerce(
 ): Promise<CommerceBinding> {
   const settings = await read<StoreSettings>(siteId, "SETTINGS");
   if (!storeOnWebsite(settings) || !settings) return { checksum: "" };
-  const binding: Omit<CommerceBinding, "checksum"> = {};
-  if (settings.linkFromWebsite) binding.shopUrl = storeUrl(siteId).toString();
+  const binding: Omit<CommerceBinding, "checksum"> = { standalone: true };
+  const shop = "./" + SHOP_PATH;
+  const buy = (id: string) => shop + "?product=" + encodeURIComponent(id);
+  const active = (await activeProducts(siteId)).sort(
+    (a, b) =>
+      a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+  if (settings.linkFromWebsite) binding.shopUrl = shop;
   if (settings.useCatalogOnWebsite)
-    binding.products = await websiteProducts(siteId, settings);
+    binding.products = featuredProducts(active, settings.currency, buy);
   // Every active product gets its own page on the site (products/<slug>);
   // one moved from Shopify keeps its handle, so its old address still works.
-  const active = (await list<Product>(siteId, "PRODUCT"))
-    .filter((p) => p.status === "active")
-    .sort(
-      (a, b) =>
-        a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-    )
-    .slice(0, MAX_STORE_PRODUCTS);
   const taken = new Set<string>();
   const pages: ProductPage[] = active.map((p) => {
     const base = p.handle || slugify(p.title) || "product";
     let slug = base;
     for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
     taken.add(slug);
-    const url = storeUrl(siteId);
-    url.searchParams.set("product", p.id);
     return {
       id: p.id,
       slug,
@@ -92,21 +103,20 @@ export async function publicationCommerce(
       collection: p.collection,
       amount: Math.min(...p.variants.map((v) => v.price)),
       currency: settings.currency,
-      url: url.toString(),
+      url: buy(p.id),
     };
   });
   if (pages.length) binding.pages = pages;
   const handled = active.filter((p) => p.handle);
   if (handled.length)
     binding.moved = {
-      shopUrl: storeUrl(siteId).toString(),
+      shopUrl: shop,
       products: handled.map((p) => ({
         handle: p.handle!,
         url: `/products/${pages.find((page) => page.id === p.id)!.slug}`,
         collection: p.collection,
       })),
     };
-  if (!Object.keys(binding).length) return { checksum: "" };
   return {
     ...binding,
     checksum: createHash("sha256")

@@ -66,3 +66,16 @@ describe("ordering from a collection", () => {
     });
   });
 });
+
+describe("money fields", () => {
+  it("accepts every two-decimal amount, despite float rounding", () => {
+    const t = createTable("Bills", "Bill");
+    const amount = createAppField("Amount", "money");
+    t.fields.push(amount);
+    for (const text of ["19.99", "1.10", "4.35", "35.70", "0.07"])
+      expect(parseValues(t, [amount.id], { [amount.id]: text }).ok).toBe(true);
+    expect(parseValues(t, [amount.id], { [amount.id]: "1.005" }).ok).toBe(
+      false,
+    );
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Icon } from "../studio/Icon";
 import { useMotionSurface } from "./useMotionSurface";
 import { MotionTabs } from "./MotionTabs";
@@ -6,13 +6,15 @@ import { Brand, Arrow } from "./Brand";
 import { AppShell, PageHeading } from "./AppShell";
 import { ago, loadNotices, type Notice } from "./activity";
 import { TemplateArt } from "./TemplateArt";
+import { BriefComposer } from "./BriefComposer";
+import { buildBriefDraft, reviewSiteBrief, type SiteBrief } from "./site-brief";
 import { SiteThumbnail } from "./SiteThumbnail";
 import { collections } from "./content";
 import { useSession } from "./useSession";
 import { StartFrame } from "./StartPage";
 import * as cloud from "../cloud/client";
 import { createProject, storeSeed } from "../studio/templates";
-import { commerceRequest, loadCommerce } from "../commerce/client";
+import { createStore, type CatalogSetup } from "./create-store";
 import { Website } from "../studio/Website";
 import { slugify, type TemplateId, type Project } from "../studio/model";
 import "./brand.css";
@@ -819,28 +821,42 @@ export function NewWebsite() {
       ? (requested as TemplateId)
       : "botanical";
   const [template, setTemplate] = useState<TemplateId>(initial);
+  const [mode, setMode] = useState<"templates" | "brief">(
+    params.get("mode") === "brief" ? "brief" : "templates",
+  );
+  const [briefText, setBriefText] = useState("");
+  const [review, setReview] = useState<SiteBrief>();
+  const [briefTemplate, setBriefTemplate] = useState<TemplateId>("blank");
+  const [previewSlug, setPreviewSlug] = useState("");
   // The start page passes on the business name someone already typed.
   const [name, setName] = useState((params.get("name") || "").slice(0, 80));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [browserReady, setBrowserReady] = useState(false);
   const created = useRef<cloud.Site | undefined>(undefined);
-  const prepared = useRef<{ key: string; project: Project } | undefined>(
-    undefined,
-  );
+  const activeTemplate = mode === "brief" ? briefTemplate : template;
+  const [storeChoice, setStoreChoice] = useState<CatalogSetup>();
+  const sampleIds = useRef(new Map<string, string>());
+  const hasSamples = !!storeSeed(activeTemplate);
+  const catalogSetup = storeChoice === "samples" && !hasSamples ? "empty" : storeChoice ?? (hasSamples ? "samples" : "none");
+  const siteName = name.trim();
+  const draft = useMemo(() => {
+    if (mode === "templates")
+      return { project: createProject(activeTemplate, siteName), issues: [] };
+    return review
+      ? buildBriefDraft(review, activeTemplate, siteName)
+      : { project: undefined, issues: [] };
+  }, [activeTemplate, mode, review, siteName]);
+  const project = draft.project;
+  const previewPage =
+    project?.pages.find((p) => mode === "brief" && p.slug === previewSlug) ??
+    project?.pages[0];
   const create = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!siteName || !project || session.loading || busy) return;
     setBusy(true);
     setError("");
     try {
-      const key = JSON.stringify([template, name.trim()]);
-      if (prepared.current?.key !== key) {
-        // The business name goes in the header, footer, page titles and app.
-        const project = createProject(template, name.trim());
-        prepared.current = { key, project };
-      }
-      const project = prepared.current.project;
       const current = localStorage.getItem("forma-studio-project-v1");
       if (current && !browserReady)
         localStorage.setItem("forma-workspace-recovery", current);
@@ -851,7 +867,7 @@ export function NewWebsite() {
           created.current = (await cloud.createSite(project.name)).site;
         const saved = await cloud.saveDraft(created.current, project);
         created.current = saved.site;
-        await seedStore(saved.site.id, template);
+        await createStore(saved.site.id, activeTemplate, catalogSetup, sampleIds.current);
         location.assign(`/editor?site=${saved.site.id}`);
       } else location.assign("/editor");
     } catch (error) {
@@ -873,7 +889,8 @@ export function NewWebsite() {
       palette: ["#f4f4f5", "#d4d4d8", "#71717a"],
     },
   ];
-  const chosen = options.find((item) => item.id === template) ?? options[0];
+  const chosen =
+    options.find((item) => item.id === activeTemplate) ?? options[0];
   const address = name.trim() ? slugify(name.trim()) : "your-website";
   return (
     <AppShell
@@ -890,7 +907,8 @@ export function NewWebsite() {
           </span>
           <h1>Create a website</h1>
           <p className="ns-lede">
-            Name it and pick a starting point. You can change both later.
+            Start with a template or turn a business brief into an editable
+            draft.
           </p>
           {(error || session.error) && (
             <div role="alert" className="brand-form-error ns-error">
@@ -917,47 +935,95 @@ export function NewWebsite() {
             />
             <small>Shown in the browser tab and your site’s footer.</small>
           </label>
-          <fieldset className="ns-list">
-            <legend>Starting point</legend>
-            {options.map((item) => (
-              <label
-                key={item.id}
-                className={template === item.id ? "is-selected" : ""}
-              >
-                <input
-                  type="radio"
-                  name="template"
-                  value={item.id}
-                  checked={template === item.id}
-                  onChange={() => setTemplate(item.id)}
-                />
-                <span className="ns-list-thumb">
-                  <TemplateArt template={item.id} eager />
-                </span>
-                <span className="ns-list-text">
-                  <strong>{item.name}</strong>
-                  <small>{item.category}</small>
-                  {template === item.id && (
-                    <span className="ns-list-detail">
-                      {item.subtitle}
-                      <span className="ns-palette" aria-hidden="true">
-                        {item.palette.map((color) => (
-                          <span key={color} style={{ background: color }} />
-                        ))}
+          <div className="ns-method" role="group" aria-label="Creation method">
+            <button
+              type="button"
+              aria-pressed={mode === "templates"}
+              onClick={() => setMode("templates")}
+            >
+              <Icon name="grid" size={15} /> Templates
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "brief"}
+              onClick={() => setMode("brief")}
+            >
+              <Icon name="edit" size={15} /> Site brief
+            </button>
+          </div>
+          {mode === "brief" ? (
+            <BriefComposer
+              text={briefText}
+              review={review}
+              template={briefTemplate}
+              issues={draft.issues}
+              project={project}
+              onEdit={(text) => {
+                setBriefText(text);
+                setReview(undefined);
+              }}
+              onReview={() => {
+                const result = reviewSiteBrief(briefText);
+                setReview(result);
+                setBriefTemplate(result.suggestedTemplate);
+                setPreviewSlug("");
+              }}
+              onTemplate={setBriefTemplate}
+            />
+          ) : (
+            <fieldset className="ns-list">
+              <legend>Starting point</legend>
+              {options.map((item) => (
+                <label
+                  key={item.id}
+                  className={template === item.id ? "is-selected" : ""}
+                >
+                  <input
+                    type="radio"
+                    name="template"
+                    value={item.id}
+                    checked={template === item.id}
+                    onChange={() => setTemplate(item.id)}
+                  />
+                  <span className="ns-list-thumb">
+                    <TemplateArt template={item.id} eager />
+                  </span>
+                  <span className="ns-list-text">
+                    <strong>{item.name}</strong>
+                    <small>{item.category}</small>
+                    {template === item.id && (
+                      <span className="ns-list-detail">
+                        {item.subtitle}
+                        <span className="ns-palette" aria-hidden="true">
+                          {item.palette.map((color) => (
+                            <span key={color} style={{ background: color }} />
+                          ))}
+                        </span>
                       </span>
-                    </span>
-                  )}
-                </span>
-                <span className="ns-list-check" aria-hidden="true">
-                  <Icon name="check" size={12} />
-                </span>
-              </label>
-            ))}
-          </fieldset>
+                    )}
+                  </span>
+                  <span className="ns-list-check" aria-hidden="true">
+                    <Icon name="check" size={12} />
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {session.account && (
+            <label className="ns-name ns-store-setup">
+              <span>Online store</span>
+              <select value={catalogSetup} disabled={busy || browserReady} onChange={(event) => setStoreChoice(event.target.value as CatalogSetup)}>
+                <option value="none">Website only</option>
+                <option value="empty">Store with an empty catalog</option>
+                {hasSamples && <option value="samples">Store with template products</option>}
+              </select>
+              {catalogSetup === "empty" && <small>Add your products, variants, and prices in Store management.</small>}
+            </label>
+          )}
           <div className="ns-actions">
             <button
               className="brand-button ns-create"
-              disabled={busy || session.loading}
+              disabled={busy || session.loading || !project}
             >
               {busy ? "Creating…" : "Create your website"}
               {!busy && (
@@ -968,10 +1034,10 @@ export function NewWebsite() {
             </button>
             <p className="ns-note">
               {session.account
-                ? storeSeed(template)
-                  ? "Saved to your workspace, with its online store and products ready in Store management."
+                ? catalogSetup !== "none"
+                  ? "Saved to your workspace with a connected online store."
                   : "Saved to your workspace."
-                : storeSeed(template)
+                : storeSeed(activeTemplate)
                   ? "Starts in your browser. The online store (checkout, orders, accounts) needs a workspace: sign in to get it."
                   : "Starts in your browser. You can connect a workspace later."}{" "}
               Your current browser draft is kept as a recovery copy.
@@ -990,9 +1056,42 @@ export function NewWebsite() {
                 <Icon name="lock" size={11} />
                 {address}.com
               </span>
-              <span className="ns-tab-title">{name.trim() || chosen.name}</span>
+              <span className="ns-tab-title">
+                {name.trim() || (project ? chosen.name : "Draft preview")}
+              </span>
             </div>
-            <LivePreview template={template} />
+            {mode === "brief" && project && project.pages.length > 1 && (
+              <label className="ns-preview-page">
+                Preview page
+                <select
+                  value={previewPage?.slug}
+                  onChange={(event) => setPreviewSlug(event.target.value)}
+                >
+                  {project.pages.map((p) => (
+                    <option key={p.id} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {project && previewPage ? (
+              <LivePreview
+                project={project}
+                page={previewPage}
+                blankArt={mode === "templates" && template === "blank"}
+              />
+            ) : (
+              <div className="ns-preview-empty">
+                <Icon name="pages" size={26} />
+                <h2>Your draft preview</h2>
+                <p>
+                  {draft.issues.length
+                    ? "Resolve the review items to preview your draft."
+                    : "Review your brief to see its pages here."}
+                </p>
+              </div>
+            )}
           </div>
         </section>
       </div>
@@ -1001,76 +1100,20 @@ export function NewWebsite() {
 }
 
 /**
- * Stocks the online store of a site made from a store template (Botanical):
- * its products, and the settings that show the Shop button and catalogue on
- * the published site. Runs once per new site and never blocks the editor:
- * products are added only while the catalogue is empty, settings only when
- * they're off, and any failure leaves the store to set up in Store management.
- */
-async function seedStore(siteId: string, template: TemplateId) {
-  const seed = storeSeed(template);
-  if (!seed) return;
-  const work = (async () => {
-    const overview = await loadCommerce(siteId);
-    if (!overview.products.length)
-      await Promise.all(
-        seed.products.map((product) =>
-          commerceRequest(siteId, "products", product),
-        ),
-      );
-    const current = overview.settings;
-    if (
-      current.enabled &&
-      current.linkFromWebsite &&
-      current.useCatalogOnWebsite
-    )
-      return;
-    // A brand-new store starts in US dollars; the seeded prices are rupees.
-    const untouched =
-      current.currency === "USD" &&
-      current.markets.length === 1 &&
-      current.markets[0].id === "default";
-    await commerceRequest(
-      siteId,
-      "settings",
-      {
-        ...current,
-        ...seed.settings,
-        ...(untouched
-          ? {
-              currency: "INR",
-              markets: [
-                {
-                  id: "default",
-                  name: "India",
-                  currency: "INR",
-                  language: "en",
-                  countries: ["IN"],
-                  shipping: 9900,
-                  freeShippingFrom: 99900,
-                  taxBasisPoints: 0,
-                },
-              ],
-            }
-          : {}),
-      },
-      "PUT",
-    );
-  })();
-  await Promise.race([
-    work.catch(() => undefined),
-    new Promise((done) => setTimeout(done, 15000)),
-  ]);
-}
-
-/**
  * The chosen template rendered for real, scaled to fit, as a still picture:
  * it can't be focused or clicked, and screen readers skip it.
  */
-function LivePreview({ template }: { template: TemplateId }) {
+function LivePreview({
+  project,
+  page,
+  blankArt,
+}: {
+  project: Project;
+  page: Project["pages"][number];
+  blankArt: boolean;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
-  const project = useMemo(() => createProject(template), [template]);
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
@@ -1083,15 +1126,15 @@ function LivePreview({ template }: { template: TemplateId }) {
   }, []);
   return (
     <div className="ns-viewport" ref={frame} aria-hidden="true" inert>
-      {template === "blank" ? (
+      {blankArt ? (
         <TemplateArt template="blank" eager />
       ) : (
         <div
-          key={template}
+          key={page.id}
           className="ns-canvas"
-          style={{ transform: `scale(${scale})` }}
+          style={{ "--ns-preview-scale": scale } as CSSProperties}
         >
-          <Website project={project} page={project.pages[0]} preview />
+          <Website project={project} page={page} preview />
         </div>
       )}
     </div>

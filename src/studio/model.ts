@@ -171,6 +171,8 @@ export const SECTION_VARIANTS: Partial<Record<SectionType, string[]>> = {
  * branded app (sign-in, dashboard, approvals) for this site.
  */
 export const OWNER_LINK = "{owner}";
+export const MAX_SITE_PAGES = 50;
+
 export interface Page {
   id: string;
   name: string;
@@ -224,6 +226,38 @@ export interface Project {
   redirects?: Redirect[];
   /** Search, sharing and tracking settings (src/studio/seo.ts). */
   seo?: SiteSeo;
+}
+/**
+ * The icon for a section in the Pages and Layers lists. Sections built from
+ * blocks keep the classic section's look (src/blocks/legacy.ts), so the look
+ * says what the section is; one built from scratch shows a plain panel.
+ */
+const LOOK_ICONS: Record<string, string> = {
+  announcement: "megaphone",
+  header: "panelTop",
+  hero: "image",
+  features: "columns",
+  steps: "columns",
+  collection: "grid",
+  listing: "grid",
+  gallery: "gallery",
+  "image-text": "image",
+  testimonials: "quote",
+  faq: "help",
+  contact: "mail",
+  newsletter: "send",
+  app: "activity",
+  rich: "type",
+  notice: "type",
+  footer: "panelBottom",
+};
+export function sectionIcon(section: {
+  type: SectionType;
+  root?: { props?: Record<string, unknown> };
+}): string {
+  if (section.type !== "blocks") return sectionMeta[section.type].icon;
+  const look = String(section.root?.props?.look ?? "");
+  return LOOK_ICONS[look] ?? LOOK_ICONS[look.split("-")[0]] ?? "panel";
 }
 export const uid = () => crypto.randomUUID();
 export const pageHref = (slug: string) =>

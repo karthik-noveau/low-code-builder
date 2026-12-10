@@ -2642,6 +2642,7 @@ html body .admin-ui .ns-canvas {
   top: 0;
   left: 0;
   width: 1280px;
+  transform: scale(var(--ns-preview-scale));
   transform-origin: top left;
   animation: ns-fade 320ms var(--fx-ease);
 }
@@ -2672,6 +2673,13 @@ html body .admin-ui .ns-viewport > .template-art {
 @media (max-width: 640px) {
   html body .admin-ui .ns-panel {
     padding: 20px;
+  }
+  html body .admin-ui .ns-viewport {
+    aspect-ratio: 4 / 5;
+  }
+  html body .admin-ui .ns-canvas {
+    width: 100%;
+    transform: none;
   }
   html body .admin-ui .ns-tab-title {
     display: none;

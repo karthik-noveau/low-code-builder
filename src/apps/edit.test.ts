@@ -529,3 +529,57 @@ describe("item fields, places, tracking and payment", () => {
     expect(validateApp({ ...app, forms: [lookup] })).toBe(true);
   });
 });
+
+describe("dashboard charts and website views", () => {
+  it("keeps charts when a field goes, and blocks a field a view shows", () => {
+    for (const [, base] of templates())
+      for (const table of base.tables) {
+        const [shown, ...rest] = table.fields.filter(
+          (f) => f.id !== table.titleField,
+        );
+        const gone = rest.find(
+          (f) => !removeFieldCheck(base, table.id, f.id).blocked.length,
+        );
+        if (!shown || !gone) continue;
+        const app: App = {
+          ...base,
+          dashboard: {
+            ...base.dashboard,
+            charts: [
+              {
+                id: "c1",
+                name: "Per month",
+                table: table.id,
+                op: "count",
+                statuses: [],
+                months: 6,
+              },
+            ],
+          },
+          views: [
+            {
+              id: "v1",
+              name: "On the site",
+              table: table.id,
+              fields: [shown.id],
+              statuses: [],
+              sort: "",
+              limit: 10,
+              public: true,
+              contact: true,
+            },
+          ],
+        };
+        expect(validateApp(app)).toBe(true);
+        expect(
+          removeFieldCheck(app, table.id, shown.id).blocked.join(),
+        ).toMatch(/website shows/);
+        const next = removeField(app, table.id, gone.id);
+        expect(next).not.toBe(app);
+        expect(next.dashboard.charts).toHaveLength(1);
+        expect(validateApp(next)).toBe(true);
+        return;
+      }
+    throw new Error("No template had two removable fields.");
+  });
+});

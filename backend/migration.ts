@@ -74,9 +74,15 @@ export async function importCustomers(
       "CUSTOMER",
       id,
     );
-    // An earlier import from the same store is replaced, not added to.
-    const earlier =
-      previous?.imported?.from === from ? previous.imported : undefined;
+    // An earlier import from the same store is replaced, not added to,
+    // even when another store was imported in between.
+    const imports = {
+      ...(previous?.imported && {
+        [previous.imported.from]: previous.imported,
+      }),
+      ...previous?.imports,
+    };
+    const earlier = imports[from];
     const spent = { ...previous?.spent };
     if (earlier)
       spent[earlier.currency] = Math.max(
@@ -95,7 +101,11 @@ export async function importCustomers(
       spent,
       updatedAt: previous?.updatedAt || at,
       ...((previous?.phone || phone) && { phone: previous?.phone || phone }),
-      imported: previous?.imported && !earlier ? previous.imported : history,
+      imported:
+        previous?.imported && previous.imported.from !== from
+          ? previous.imported
+          : history,
+      imports: { ...imports, [from]: history },
       revision: (previous?.revision || 0) + 1,
     };
     const writes = [put(siteId, "CUSTOMER", id, customer, previous?.revision)];

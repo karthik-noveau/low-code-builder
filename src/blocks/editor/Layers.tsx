@@ -16,7 +16,7 @@ import {
 } from "react";
 import { Icon } from "../../studio/Icon";
 import { useStudio } from "../../studio/store";
-import { findSection, sectionMeta, type Section } from "../../studio/model";
+import { findSection, sectionIcon, type Section } from "../../studio/model";
 import { locate, pathTo, type Node } from "../model";
 import { BLOCKS, nodeLabel } from "../registry";
 import { accepts, lockNotice } from "../lock";
@@ -524,7 +524,7 @@ export function Layers({
     row({
       id: s.id,
       depth: 0,
-      icon: s.root ? "panel" : sectionMeta[s.type].icon,
+      icon: sectionIcon(s),
       name: s.name,
       isSelected:
         selected === s.id &&
@@ -588,10 +588,15 @@ export function Layers({
       hoverId: s.root?.id,
     });
 
+  // Shared parts first, together (header list, then footer list), then the page.
   const groups: [List, string, Section[]][] = [
-    ["header", "Top of every page", project.header],
-    ["page", page.name, page.sections],
-    ["footer", "Bottom of every page", project.footer],
+    ["header", "On every page", project.header],
+    [
+      "footer",
+      project.header.length || movingSection ? "" : "On every page",
+      project.footer,
+    ],
+    ["page", `This page · ${page.sections.length}`, page.sections],
   ];
   /** The end of a list (or an empty one) while a section is dragged. */
   const listEnd = (list: List) => ({
@@ -644,13 +649,15 @@ export function Layers({
       {groups.map(([list, title, items]) =>
         items.length || movingSection ? (
           <div
-            className="layers-group"
+            className={`layers-group${title ? "" : " is-continued"}`}
             key={list}
             {...(items.length ? {} : listEnd(list))}
           >
-            <div className="navigator-group-label">
-              <span>{title}</span>
-            </div>
+            {title && (
+              <div className="navigator-group-label">
+                <span>{title}</span>
+              </div>
+            )}
             {items.map((s) => sectionRow(s, list))}
             {movingSection && (
               <div

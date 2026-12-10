@@ -168,6 +168,105 @@ afterEach(() => {
 });
 
 describe("app page", () => {
+  it("keeps the focused pagination button during a slower indexed request", async () => {
+    go(`/apps?site=s1&table=${purchases.id}&view=browse`);
+    const row = (id: string, title: string) => ({
+      id, title, ref: "", status: "pending", createdAt: "2025-01-01T00:00:00.000Z",
+    });
+    let finish!: (page: Awaited<ReturnType<typeof api.listRecordPage>>) => void;
+    vi.mocked(api.listRecordPage)
+      .mockResolvedValueOnce({ ready: true, records: [row("one", "First page")], next: "next" })
+      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<AppPage siteId="s1" />);
+    await screen.findByRole("button", { name: "First page" });
+    const next = screen.getByRole("button", { name: "Next" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(next);
+    await act(async () => finish({ ready: true, records: [row("two", "Second page")] }));
+    expect(screen.getByRole("button", { name: "Second page" })).toBeTruthy();
+    expect(document.activeElement).toBe(next);
+    expect(api.listRecords).not.toHaveBeenCalled();
+  });
+  it("opens an indexed record added after the management list loaded", async () => {
+    go(`/apps?site=s1&table=${purchases.id}`);
+    const fresh = record(
+      purchases,
+      "p-new",
+      { [purchases.titleField]: "New purchase" },
+      { ref: "ESR-1003", status: "pending" },
+    );
+    vi.mocked(api.listRecordPage).mockResolvedValueOnce({
+      ready: true,
+      records: [{
+        id: fresh.id,
+        title: "New purchase",
+        ref: fresh.ref,
+        status: fresh.status,
+        createdAt: fresh.createdAt,
+      }],
+    });
+    vi.mocked(api.loadRecord).mockResolvedValueOnce({ record: fresh });
+    render(<AppPage siteId="s1" />);
+    await screen.findByText("LED panels");
+    const primaryReads = () =>
+      vi.mocked(api.listRecords).mock.calls.filter(([, table]) => table === purchases.id).length;
+    const managementReads = primaryReads();
+    fireEvent.click(screen.getByRole("button", { name: "Browse records" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New purchase" }));
+    expect(await screen.findByRole("dialog", { name: "New purchase" })).toBeTruthy();
+    expect(history.state).toMatchObject({
+      fromRecordBrowser: true,
+      recordBrowse: { siteId: "s1", tableId: purchases.id },
+    });
+    expect(api.loadRecord).toHaveBeenCalledWith("s1", purchases.id, fresh.id);
+    expect(primaryReads()).toBe(managementReads);
+  });
+  it("retries and edits a record deep link without reloading the management list", async () => {
+    const [purchase] = records[purchases.id];
+    go(`/apps?site=s1&table=${purchases.id}&record=${purchase.id}&view=browse`);
+    const renamed = {
+      ...purchase,
+      revision: purchase.revision + 1,
+      values: { ...purchase.values, [purchases.titleField]: "Revised purchase" },
+    };
+    vi.mocked(api.listRecordPage)
+      .mockResolvedValueOnce({ ready: true, records: [] })
+      .mockResolvedValueOnce({
+        ready: true,
+        records: [{
+          id: renamed.id,
+          title: "Revised purchase",
+          ref: renamed.ref,
+          status: renamed.status,
+          createdAt: renamed.createdAt,
+        }],
+      });
+    vi.mocked(api.loadRecord)
+      .mockRejectedValueOnce(new cloud.ApiError(503, "Record temporarily unavailable."))
+      .mockResolvedValueOnce({ record: purchase })
+      .mockResolvedValueOnce({ record: renamed });
+    vi.mocked(api.updateRecord).mockResolvedValueOnce({ record: renamed });
+    render(<AppPage siteId="s1" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Record temporarily unavailable.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const drawer = await screen.findByRole("dialog", { name: "LED panels" });
+    expect(within(drawer).getByRole("button", { name: "Ada Brooks" })).toBeTruthy();
+    fireEvent.click(within(drawer).getByRole("button", { name: "Edit" }));
+    fireEvent.change(within(drawer).getByDisplayValue("LED panels"), {
+      target: { value: "Revised purchase" },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Save changes" }));
+    const updated = await screen.findByRole("dialog", { name: "Revised purchase" });
+    fireEvent.click(within(updated).getByRole("button", { name: "Close" }));
+    expect(await screen.findByRole("button", { name: "Revised purchase" })).toBeTruthy();
+    expect(api.updateRecord).toHaveBeenCalledWith(
+      "s1", purchase.id, expect.objectContaining(renamed.values), purchase.revision,
+    );
+    expect(location.search).toBe(`?site=s1&table=${purchases.id}&view=browse`);
+    expect(api.listRecords).not.toHaveBeenCalledWith("s1", purchases.id);
+  });
   it("shows the dashboard figures and opens a waiting record from its list", async () => {
     go("/apps?site=s1");
     render(<AppPage siteId="s1" />);

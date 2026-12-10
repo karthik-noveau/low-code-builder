@@ -159,7 +159,7 @@ export function declarations(
   if (image)
     add(
       "background",
-      `${overlay ? `linear-gradient(rgb(0 0 0 / ${overlay}), rgb(0 0 0 / ${overlay})), ` : ""}url("${image.replace(/["\\\n]/g, "")}") center / cover no-repeat${color(s.background) ? ` ${color(s.background)}` : ""}`,
+      `${overlay ? `linear-gradient(rgb(0 0 0 / ${overlay}), rgb(0 0 0 / ${overlay})), ` : ""}url("${image.replace(/["\\\n<>]/g, "")}") center / cover no-repeat${color(s.background) ? ` ${color(s.background)}` : ""}`,
     );
   else
     scheme(

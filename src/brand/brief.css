@@ -1,0 +1,184 @@
+.admin-ui .ns-method {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--wb-line, var(--fx-border));
+  border-radius: 12px;
+  background: var(--wb-canvas, var(--fx-surface));
+}
+.admin-ui .ns-method button,
+.admin-ui .ns-review-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fx-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-ui .ns-method button[aria-pressed="true"] {
+  background: var(--wb-tile, var(--fx-surface));
+  color: var(--fx-text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+}
+.admin-ui .ns-brief,
+.admin-ui .ns-brief-review {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  color: var(--fx-text);
+}
+.admin-ui .ns-brief label,
+.admin-ui .ns-brief h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.admin-ui .ns-brief p,
+.admin-ui .ns-preview-empty p {
+  margin: 0;
+  color: var(--fx-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.admin-ui .ns-brief :is(textarea, select) {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--fx-text);
+  font: inherit;
+  font-size: 14px;
+}
+.admin-ui .ns-brief textarea {
+  resize: vertical;
+  min-height: 110px;
+  line-height: 1.5;
+}
+.admin-ui .ns-brief-format {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+.admin-ui .ns-brief-format code,
+.admin-ui .ns-brief-accent code {
+  width: fit-content;
+  background: transparent;
+}
+.admin-ui .ns-review-button {
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--fx-accent-text);
+  background: var(--fx-accent-soft);
+}
+.admin-ui .ns-review-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.admin-ui .ns-brief-review {
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--wb-line, var(--fx-border));
+  border-radius: 14px;
+}
+.admin-ui .ns-brief-review h2,
+.admin-ui .ns-brief-accent {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-ui .ns-brief-review h2 {
+  margin: 0 0 5px;
+  font-size: 17px;
+}
+.admin-ui .ns-brief-review h3 {
+  margin-top: 6px;
+}
+.admin-ui .ns-brief-review h3 span {
+  margin-left: 4px;
+  color: var(--fx-muted);
+}
+.admin-ui .ns-page-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-ui .ns-page-chips li {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--wb-canvas, var(--fx-accent-soft));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.admin-ui .ns-brief-accent i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--fx-muted);
+}
+.admin-ui .ns-brief-notes {
+  padding-top: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.admin-ui .ns-brief-notes summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 4px;
+}
+.admin-ui .ns-brief-notes ul,
+.admin-ui .ns-brief-issues {
+  margin: 4px 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+.admin-ui .ns-brief-issues {
+  font-size: 13px;
+  color: var(--fx-text);
+  border-inline-start: 3px solid #b6682b;
+  padding-inline-start: 24px;
+}
+.admin-ui .ns-preview-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 240px;
+  padding: 24px;
+  text-align: center;
+  color: var(--fx-muted);
+  background: var(--wb-canvas, var(--fx-surface));
+}
+.admin-ui .ns-preview-empty h2 {
+  margin: 10px 0 4px;
+  font-size: 19px;
+  color: var(--fx-text);
+}
+.admin-ui .ns-preview-page {
+  padding: 8px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fx-text);
+}
+.admin-ui .ns-preview-page select {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  color: inherit;
+}
+.admin-ui .ns-store-setup select { min-height: 42px; width: 100%; padding: 8px 12px; color: var(--fx-text); font: inherit; font-size: 14px; }

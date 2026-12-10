@@ -113,6 +113,75 @@ export function MarketsEditor({
           current prices and stock.
         </p>
       </div>
+      <section className="commerce-panel commerce-form">
+        <h2>Storefront appearance</h2>
+        <div className="commerce-form-grid">
+          <label className="commerce-field">
+            Desktop product columns
+            <select
+              value={draft.catalogColumns ?? "auto"}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  catalogColumns:
+                    e.target.value === "auto"
+                      ? "auto"
+                      : (Number(e.target.value) as 2 | 3 | 4),
+                })
+              }
+            >
+              <option value="auto">Automatic</option>
+              <option value="2">Two</option>
+              <option value="3">Three</option>
+              <option value="4">Four</option>
+            </select>
+          </label>
+          <label className="commerce-field">
+            Catalog image shape
+            <select
+              value={draft.catalogImageShape ?? "portrait"}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  catalogImageShape: e.target
+                    .value as StoreSettings["catalogImageShape"],
+                })
+              }
+            >
+              <option value="portrait">Portrait</option>
+              <option value="square">Square</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+        </div>
+        <label className="commerce-field">
+          Catalog headline
+          <input
+            maxLength={120}
+            value={draft.headline ?? ""}
+            placeholder="Find your next favorite."
+            onChange={(e) => setDraft({ ...draft, headline: e.target.value })}
+          />
+        </label>
+        <label className="commerce-field">
+          Catalog introduction
+          <textarea
+            rows={2}
+            maxLength={450}
+            value={
+              draft.introduction ??
+              "Thoughtful products, ready to make part of your everyday."
+            }
+            onChange={(e) =>
+              setDraft({ ...draft, introduction: e.target.value })
+            }
+          />
+        </label>
+        <p className="commerce-muted">
+          Change your accent color, heading font, and corner radius in the
+          website editor. Publish to apply them to your shop and checkout.
+        </p>
+      </section>
       {draft.markets.map((market, index) => {
         const isNew = !saved.has(market.id);
         const change = (key: string, value: unknown) =>

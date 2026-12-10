@@ -7,6 +7,7 @@
  * run by Skynoveau Store; its products are seeded after the site is saved.
  */
 import { type Project, type TemplateId } from "./model";
+import type { Market } from "../commerce/types";
 import { upgradeProject } from "../blocks/legacy";
 import { createSection, page, type SiteParts } from "./sites/kit";
 import {
@@ -250,6 +251,7 @@ export function classicProject(
 export function storeSeed(template: TemplateId):
   | {
       products: SeedProduct[];
+      market: Market;
       settings: {
         enabled: true;
         linkFromWebsite: true;
@@ -260,6 +262,10 @@ export function storeSeed(template: TemplateId):
   if (template !== "botanical") return undefined;
   return {
     products: botanicalProducts,
+    market: {
+      id: "default", name: "India", currency: "INR", language: "en",
+      countries: ["IN"], shipping: 9900, freeShippingFrom: 99900, taxBasisPoints: 0,
+    },
     settings: {
       enabled: true,
       linkFromWebsite: true,

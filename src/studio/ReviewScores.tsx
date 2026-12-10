@@ -55,20 +55,28 @@ export function ReviewScores({
       </div>
     );
   const failing = card.checks.filter((check) => !check.pass);
+  // These two also come up in the review list below, so list them once.
+  const listed = failing.filter(
+    (check) =>
+      check.id !== "seo-share-image" &&
+      !check.id.startsWith("seo-unique-description-"),
+  );
   return (
     <section className="review-scores" aria-label="Search and speed">
       <div className="review-score-rings">
         <Ring label="Search" score={card.seo} />
         <Ring label="Speed" score={card.speed} />
         <p>
-          {failing.length
-            ? `${failing.length} ${failing.length === 1 ? "fix" : "fixes"} would raise your scores. Titles, descriptions and headings help people find you; lighter pages open faster on phones.`
-            : "Every page has a clear title, description and main heading, and loads light."}
+          {listed.length
+            ? `${listed.length} ${listed.length === 1 ? "fix" : "fixes"} would raise your scores. Titles, descriptions and headings help people find you; lighter pages open faster on phones.`
+            : failing.length
+              ? "Fixing the items below would raise your search score."
+              : "Every page has a clear title, description and main heading, and loads light."}
         </p>
       </div>
-      {failing.length > 0 && (
+      {listed.length > 0 && (
         <div className="review-items">
-          {failing.map((check) => (
+          {listed.map((check) => (
             <button key={check.id} onClick={() => onOpen(check)}>
               <span className={`review-kind kind-${check.category}`}>
                 <Icon

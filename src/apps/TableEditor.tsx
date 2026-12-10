@@ -6,6 +6,7 @@ import { useStudio } from "../studio/store";
 import {
   APP_FIELD_TYPES,
   MAX_APP_FIELDS,
+  MAX_ACTION_NOTE_LENGTH,
   fieldOf,
   statusOf,
   tableOf,
@@ -846,6 +847,20 @@ export function TableEditor({
                       }
                     />
                   </div>
+                  {action.note !== "none" && (
+                    <Field
+                      label="Note character limit"
+                      type="number"
+                      value={action.noteLimit?.toString() ?? ""}
+                      placeholder={String(MAX_ACTION_NOTE_LENGTH)}
+                      hint={`Leave blank to allow up to ${MAX_ACTION_NOTE_LENGTH} characters.`}
+                      onChange={(value) => {
+                        const count = Number(value);
+                        if (!value || (Number.isInteger(count) && count >= 1 && count <= MAX_ACTION_NOTE_LENGTH))
+                          updateAction(action.id, { noteLimit: value ? count : undefined });
+                      }}
+                    />
+                  )}
                   {(email || action.tellVisitor) && (
                     <Toggle
                       label="Email the visitor"

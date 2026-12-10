@@ -86,10 +86,16 @@ describe("branded public pages", () => {
     render(<HomePage />);
     fireEvent.click(screen.getByRole("radio", { name: "Restaurant" }));
     expect(screen.getByText("Template · Sunday Table")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("combobox", {
+          name: "Kind of business",
+        }) as HTMLSelectElement
+      ).value,
+    ).toBe("table");
     fireEvent.change(screen.getByRole("textbox", { name: "Business name" }), {
       target: { value: "Fern & Co." },
     });
-    expect(screen.getByText("Fern & Co.")).toBeTruthy();
     expect(screen.getByText("fern-and-co.skynoveau.site")).toBeTruthy();
     expect(
       screen
@@ -257,6 +263,139 @@ describe("workspace pages", () => {
     expect(cloud.createSite).toHaveBeenCalledTimes(1);
     expect(vi.mocked(cloud.saveDraft).mock.calls[1][1]).toEqual(saved);
   });
+  it("requires a current, valid brief review and keeps the template path independent", async () => {
+    render(<NewWebsite />);
+    fireEvent.click(screen.getByRole("button", { name: "Site brief" }));
+    const create = screen.getByRole("button", { name: "Create your website" });
+    const brief = screen.getByLabelText("Business brief");
+    expect(create.hasAttribute("disabled")).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Review brief" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    fireEvent.change(brief, {
+      target: { value: "Pages: Journal\nAccent: green" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Review brief" }));
+    expect(screen.getByRole("alert").textContent).toContain("hex accent color");
+    expect(create.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(brief, { target: { value: "Pages: Journal" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review brief" }));
+    await waitFor(() => expect(create.hasAttribute("disabled")).toBe(false));
+    expect(
+      screen.getByRole("list", { name: "Draft pages" }).textContent,
+    ).toContain("Journal");
+    fireEvent.change(brief, { target: { value: "Pages: Careers" } });
+    expect(screen.queryByRole("list", { name: "Draft pages" })).toBeNull();
+    expect(create.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Templates", exact: true }),
+    );
+    expect(
+      screen.getByRole("radio", { name: /Botanical/ }).getAttribute("value"),
+    ).toBe("botanical");
+    expect(create.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Site brief" }));
+    expect(
+      (screen.getByLabelText("Business brief") as HTMLTextAreaElement).value,
+    ).toBe("Pages: Careers");
+    expect(create.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("previews the requested page and saves the same customized brief project on a cloud retry", async () => {
+    history.replaceState({}, "", "/new?mode=brief&name=North");
+    const site = {
+      id: "from-brief",
+      name: "North",
+      version: 0,
+      status: "draft",
+      updatedAt: "2026-12-01",
+    };
+    vi.mocked(cloud.createSite).mockResolvedValue({ site });
+    vi.mocked(cloud.saveDraft).mockRejectedValue(new Error("Save interrupted"));
+    localStorage.setItem("forma-studio-project-v1", '{"old":true}');
+    const { container } = render(<NewWebsite />);
+    fireEvent.change(screen.getByLabelText("Business brief"), {
+      target: {
+        value:
+          "Our photography portfolio\nPages: Commissions\nAccent: #abc\nConnect a custom CRM.",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Review brief" }));
+    const starter = screen.getByRole("combobox", {
+      name: "Starting point",
+    }) as HTMLSelectElement;
+    expect(starter.value).toBe("folio");
+    fireEvent.change(starter, { target: { value: "blank" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Preview page" }), {
+      target: { value: "commissions" },
+    });
+    expect(container.querySelector(".ns-viewport h1")?.textContent).toBe(
+      "Commissions",
+    );
+    expect(screen.getByText("Connect a custom CRM.")).toBeTruthy();
+    const create = screen.getByRole("button", { name: "Create your website" });
+    await waitFor(() => expect(create.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(create);
+    await screen.findByRole("alert");
+    const saved = vi.mocked(cloud.saveDraft).mock.calls[0][1];
+    expect(saved).toMatchObject({
+      name: "North",
+      template: "blank",
+      theme: { accent: "#aabbcc" },
+    });
+    expect(saved.pages.map((p) => p.slug)).toEqual(["", "commissions"]);
+    expect(
+      JSON.parse(localStorage.getItem("forma-studio-project-v1")!),
+    ).toEqual(saved);
+    expect(localStorage.getItem("forma-workspace-recovery")).toBe(
+      '{"old":true}',
+    );
+    vi.mocked(cloud.saveDraft).mockResolvedValueOnce({ site });
+    fireEvent.click(create);
+    await waitFor(() => expect(cloud.saveDraft).toHaveBeenCalledTimes(2));
+    expect(cloud.createSite).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(cloud.saveDraft).mock.calls[1][1]).toEqual(saved);
+  });
+
+  it("opens an anonymous brief draft in the editor using browser storage", async () => {
+    vi.mocked(cloud.initializeCloud).mockResolvedValue({
+      config: { enabled: false },
+    });
+    history.replaceState({}, "", "/new?mode=brief&name=North");
+    render(<NewWebsite />);
+    fireEvent.change(screen.getByLabelText("Business brief"), {
+      target: { value: "Pages: Journal" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Review brief" }));
+    const create = screen.getByRole("button", { name: "Create your website" });
+    await waitFor(() => expect(create.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(create);
+    const saved = JSON.parse(localStorage.getItem("forma-studio-project-v1")!);
+    expect(saved.pages[1]).toMatchObject({ name: "Journal", slug: "journal" });
+    expect(cloud.createSite).not.toHaveBeenCalled();
+  });
+
+  it("keeps an oversized pasted brief intact so the author can shorten it", async () => {
+    history.replaceState({}, "", "/new?mode=brief");
+    render(<NewWebsite />);
+    const input = screen.getByLabelText(
+      "Business brief",
+    ) as HTMLTextAreaElement;
+    expect(input.hasAttribute("maxlength")).toBe(false);
+    const text = "a".repeat(16001);
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "Review brief" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("16,000");
+    expect(input.value).toBe(text);
+    expect(
+      screen
+        .getByRole("button", { name: "Create your website" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
   it("shows sign-in errors without discarding the email", async () => {
     vi.mocked(cloud.initializeCloud).mockResolvedValue({
       config: { enabled: true, mode: "local" },

@@ -228,3 +228,21 @@ describe("logic on the published site (src/blocks/logic)", () => {
     expect(offers).toMatch(/data-when="[\w-]+"[^>]*hidden/);
   });
 });
+
+describe("published styles", () => {
+  it("can't be broken out of by a background image address", async () => {
+    const { createNode } = await import("../../src/blocks/registry");
+    const p = createProject("blank", "T");
+    const root = createNode("section");
+    const box = createNode("box");
+    box.style = {
+      backgroundImage:
+        "https://a.example/x.jpg</style><meta http-equiv=refresh content=0;url=https://evil.example><style>",
+    };
+    root.children = [box];
+    p.pages[0].sections = [createSection("blocks", { name: "x", root })];
+    const html = renderPage(p, p.pages[0]);
+    expect(html).not.toContain("<meta http-equiv=refresh");
+    expect(html).not.toMatch(/<\/style><meta/);
+  });
+});

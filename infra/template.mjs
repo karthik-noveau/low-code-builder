@@ -197,7 +197,7 @@ async function handler(event) {
   const explicit = /^releases\\/([a-f0-9-]{36})\\/(.*)$/.exec(match[2]);
   let file = (explicit ? explicit[2] : match[2]) || 'index.html';
   if (/^[a-z0-9-]+(?:\\/[a-z0-9-]+){0,3}$/.test(file)) file += '.html';
-  if (!/^(?:(?:[a-z0-9-]+\\/){0,3}[a-z0-9-]+\\.html|styles\\.css|app\\.js|logic\\.js|insights\\.js|robots\\.txt|sitemap\\.xml|sw\\.js|manifest\\.webmanifest|icon\\.svg|icon-(?:192|512)\\.png|images\\/[a-f0-9]{64}\\.(?:png|jpeg|gif|webp))$/.test(file)) return {statusCode: 404};
+  if (!/^(?:(?:[a-z0-9-]+\\/){0,3}[a-z0-9-]+\\.html|styles\\.css|app\\.js|logic\\.js|insights\\.js|_store\\/(?:shop\\.(?:js|css|html)|account\\.html)|robots\\.txt|sitemap\\.xml|sw\\.js|manifest\\.webmanifest|icon\\.svg|icon-(?:192|512)\\.png|images\\/[a-f0-9]{64}\\.(?:png|jpeg|gif|webp))$/.test(file)) return {statusCode: 404};
   request.uri = '/sites/' + match[1] + '/releases/' + (explicit ? explicit[1] : live) + '/' + file;
   return request;
 }`;

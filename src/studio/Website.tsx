@@ -56,6 +56,13 @@ import "../blocks/blocks.css";
 import "../blocks/looks.css";
 import "../blocks/forms/forms.css";
 
+/**
+ * Text for a <style> element. Published pages are written as HTML, where a
+ * value containing "</style>" would end the element and start markup; CSS
+ * reads the escaped "\3c " as "<", so nothing visible changes.
+ */
+const styleText = (css: string) => css.replace(/</g, "\\3c ");
+
 function resolveHref(
   url: string,
   project: Project,
@@ -1319,7 +1326,9 @@ export function Website({
     <Fragment key={s.id}>
       {s.responsive && responsiveCss(s, !preview) && (
         <style
-          dangerouslySetInnerHTML={{ __html: responsiveCss(s, !preview) }}
+          dangerouslySetInnerHTML={{
+            __html: styleText(responsiveCss(s, !preview)),
+          }}
         />
       )}
       <div
@@ -1448,7 +1457,9 @@ export function Website({
       }
       onClick={clickLink}
     >
-      {blockCss && <style dangerouslySetInnerHTML={{ __html: blockCss }} />}
+      {blockCss && (
+        <style dangerouslySetInnerHTML={{ __html: styleText(blockCss) }} />
+      )}
       {sections
         .filter(
           (s) =>

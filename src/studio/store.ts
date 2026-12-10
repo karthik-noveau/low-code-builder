@@ -38,7 +38,7 @@ import {
   removeNode as removeTreeNode,
   type Node,
 } from "../blocks/model";
-import { accepts, keepsLocks, pinnedBy } from "../blocks/lock";
+import { accepts, keepsLocks, lockNotice, pinnedBy } from "../blocks/lock";
 import { toBlocks, upgradeProject } from "../blocks/legacy";
 import { sectionAppForms, sectionCollections } from "../blocks/project";
 import { syncForms } from "../blocks/forms/sync";
@@ -96,8 +96,9 @@ interface StudioState {
    * Applies an edit. Edits that would make the project invalid are refused, so
    * a bad value can never be saved over a good project. Consecutive edits with
    * the same `coalesce` key (e.g. typing in one field) share one undo step.
+   * Returns true when the new project was accepted.
    */
-  commit: (update: (p: Project) => Project, coalesce?: string) => void;
+  commit: (update: (p: Project) => Project, coalesce?: string) => boolean;
   select: (id: string | null, block?: string | null) => void;
   updateBlock: (section: string, id: string, values: Partial<Block>) => void;
   /** Adds a block after `after`, or at the end of `parent` (a column) or the section. */
@@ -133,8 +134,8 @@ interface StudioState {
     to: string,
     parent: string,
     index: number,
-  ) => void;
-  removeNode: (section: string, id: string) => void;
+  ) => boolean;
+  removeNode: (section: string, id: string) => boolean;
   duplicateNode: (section: string, id: string) => string | undefined;
   /**
    * Adds a "blocks" section (a prebuilt one, or empty) after `after`, or at
@@ -175,10 +176,10 @@ interface StudioState {
   /** Adds an App form section showing `form` at the end of a page (default: the current one). */
   addAppSection: (form: string, page?: string) => string | undefined;
   goToPage: (id: string) => void;
-  updateSection: (id: string, values: Partial<Section>) => void;
+  updateSection: (id: string, values: Partial<Section>, coalesce?: boolean) => void;
   addSection: (type: SectionType, after?: string) => string;
-  removeSection: (id: string) => void;
-  duplicateSection: (id: string) => void;
+  removeSection: (id: string) => boolean;
+  duplicateSection: (id: string) => string | undefined;
   moveSection: (id: string, offset: number) => void;
   reorderSection: (id: string, target: string) => void;
   /**
@@ -200,6 +201,8 @@ interface StudioState {
   removePage: (id: string) => void;
   applyTemplate: (id: TemplateId) => void;
   importProject: (p: Project) => void;
+  /** Opens a different website: its project, with no undo back to the last one. */
+  openProject: (p: Project) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -381,13 +384,13 @@ export const useStudio = create<StudioState>((set, get) => ({
     const state = get();
     // Form blocks and their app forms stay equal (src/blocks/forms/sync.ts).
     const project = syncForms(state.project, update(state.project));
-    if (project === state.project) return;
+    if (project === state.project) return false;
     if (!validateProject(project)) {
       set({
         saveError:
           "That change wasn’t applied because it doesn’t fit (a value may be too long or there are too many items).",
       });
-      return;
+      return false;
     }
     const now = Date.now();
     const merge =
@@ -412,6 +415,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         state.selectedBlock,
       ),
     });
+    return true;
   },
   select: (selected, selectedBlock = null) => set({ selected, selectedBlock }),
   goToPage: (activePage) => {
@@ -522,9 +526,10 @@ export const useStudio = create<StudioState>((set, get) => ({
     const root = findSection(get().project, section)?.root;
     const target = root && findNode([root], parent);
     if (!target || !accepts(target, node.type)) return;
-    get().commit((p) =>
+    const inserted = get().commit((p) =>
       updateTree(p, section, (r) => insertNode([r], parent, node, index)[0]),
     );
+    if (!inserted) return;
     set({ selected: section, selectedBlock: node.id });
     return node.id;
   },
@@ -534,10 +539,11 @@ export const useStudio = create<StudioState>((set, get) => ({
     const node = source && findNode([source], id);
     const dest = findSection(p, to)?.root;
     const target = dest && findNode([dest], parent);
-    if (!node || !target || node.id === source.id) return;
+    if (!node || !target || node.id === source.id) return false;
+    if (from === to && findNode([node], parent)) return false;
     // Locked blocks stay put, and locked containers keep what they hold.
-    if (!accepts(target, node.type) || pinnedBy(source, id)) return;
-    get().commit((current) =>
+    if (!accepts(target, node.type) || pinnedBy(source, id)) return false;
+    const moved = get().commit((current) =>
       from === to
         ? updateTree(
             current,
@@ -550,27 +556,27 @@ export const useStudio = create<StudioState>((set, get) => ({
             (r) => insertNode([r], parent, node, index)[0],
           ),
     );
+    if (!moved) return false;
     set({ selected: to, selectedBlock: id });
+    return true;
   },
   removeNode: (section, id) => {
     const root = findSection(get().project, section)?.root;
-    if (!root) return;
+    if (!root) return false;
     // The section node itself goes with its section.
     if (root.id === id) return get().removeSection(section);
-    if (pinnedBy(root, id)) return;
     const parent = locate([root], id)?.parent;
-    get().commit((p) =>
+    if (!parent || lockNotice(root, id, "delete")) return false;
+    const removed = get().commit((p) =>
       updateTree(p, section, (r) => removeTreeNode([r], id)[0]),
     );
-    set({ selected: section, selectedBlock: parent?.id ?? null });
+    if (removed) set({ selected: section, selectedBlock: parent.id });
+    return removed;
   },
   duplicateNode: (section, id) => {
     const root = findSection(get().project, section)?.root;
     if (!root) return;
-    if (root.id === id) {
-      get().duplicateSection(section);
-      return;
-    }
+    if (root.id === id) return get().duplicateSection(section);
     const at = locate([root], id);
     if (!at?.parent) return;
     const copy = cloneNode(at.siblings[at.index]);
@@ -605,7 +611,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         }),
       };
     };
-    get().commit((p) => {
+    const added = get().commit((p) => {
       const next = place(p);
       if (!variables?.length) return next;
       return {
@@ -617,6 +623,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         ),
       };
     });
+    if (!added) return "";
     set({ selected: section.id, selectedBlock: section.root!.id });
     return section.id;
   },
@@ -764,13 +771,13 @@ export const useStudio = create<StudioState>((set, get) => ({
         }),
       ),
     ),
-  updateSection: (id, values) =>
+  updateSection: (id, values, coalesce = true) =>
     get().commit(
       (p) =>
         mapSections(p, (sections) =>
           sections.map((s) => (s.id === id ? { ...s, ...values } : s)),
         ),
-      `section:${id}:${Object.keys(values).sort().join()}`,
+      coalesce ? `section:${id}:${Object.keys(values).sort().join()}` : undefined,
     ),
   addSection: (type, after) => {
     const section = createSection(type);
@@ -833,8 +840,11 @@ export const useStudio = create<StudioState>((set, get) => ({
     return section.id;
   },
   removeSection: (id) => {
-    if (findSection(get().project, id)?.root?.locked) return;
-    get().commit((p) =>
+    const section = findSection(get().project, id);
+    if (!section) return false;
+    const { root } = section;
+    if (root && lockNotice(root, root.id, "delete")) return false;
+    return get().commit((p) =>
       mapSections(p, (sections) => sections.filter((s) => s.id !== id)),
     );
   },
@@ -845,12 +855,14 @@ export const useStudio = create<StudioState>((set, get) => ({
       ...copySection(source),
       name: `${source.name} copy`,
     };
-    get().commit((p) =>
+    const duplicated = get().commit((p) =>
       mapSections(p, (sections) =>
         sections.flatMap((s) => (s.id === id ? [s, copy] : [s])),
       ),
     );
+    if (!duplicated) return;
     set({ selected: copy.id });
+    return copy.id;
   },
   moveSection: (id, offset) => {
     if (findSection(get().project, id)?.root?.locked) return;
@@ -1032,8 +1044,18 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().commit((p) => {
       const page = p.pages.find((pg) => pg.id === id);
       if (!page || p.pages.length < 2 || p.pages[0].id === id) return p;
+      const app = p.app && {
+        ...p.app,
+        forms: p.app.forms.map((form) =>
+          form.startLink?.page === id ? { ...form, startLink: undefined } : form,
+        ),
+        install: {
+          ...p.app.install,
+          shortcuts: p.app.install.shortcuts?.filter((link) => link.page !== id),
+        },
+      };
       return relink(
-        { ...p, pages: p.pages.filter((pg) => pg.id !== id) },
+        { ...p, app, pages: p.pages.filter((pg) => pg.id !== id) },
         `/${page.slug}`,
         "/",
       );
@@ -1077,18 +1099,28 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().importProject(p);
   },
   importProject: (imported) => {
-    const project = upgradeProject(imported);
-    get().commit(() => project);
+    const before = get().project;
+    get().commit(() => upgradeProject(imported));
+    const project = get().project;
+    // A refused import leaves the open project (and its page) as it was.
+    if (project === before) return;
     set({
       activePage: project.pages[0].id,
       selected: null,
       selectedBlock: null,
     });
   },
+  openProject: (opened) => {
+    get().importProject(opened);
+    lastCommit = { key: "", at: 0 };
+    set({ past: [], future: [] });
+  },
   undo: () => {
     const s = get();
     const project = s.past.at(-1);
     if (!project) return;
+    // Typing straight after an undo starts a new step, not the undone one.
+    lastCommit = { key: "", at: 0 };
     set({
       project,
       past: s.past.slice(0, -1),
@@ -1102,6 +1134,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     const s = get();
     const project = s.future[0];
     if (!project) return;
+    lastCommit = { key: "", at: 0 };
     set({
       project,
       past: [...s.past, s.project],

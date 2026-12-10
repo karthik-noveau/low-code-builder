@@ -43,6 +43,7 @@ import { STORE_SOURCE } from "../src/blocks/data/store";
 import { inboxForms } from "../src/blocks/project";
 import { config, insist } from "./config";
 import type { CommerceBinding } from "./commerce-publishing";
+import { publishedShopFiles } from "./store-pages";
 
 export interface Artifact {
   name: string;
@@ -292,6 +293,9 @@ export async function compileSite(
     image: shared(p.image),
   }));
   const tracker = reach.track ? { api: reach.track } : undefined;
+  if (commerce?.standalone && siteId) {
+    for (const file of await publishedShopFiles(project, siteId, releaseBase, replacements)) add(file);
+  }
   const siteUrl = reach.siteUrl;
   for (const page of project.pages)
     add({
@@ -505,6 +509,10 @@ function appFiles(project: Project, releaseBase: string): Artifact[] {
   const escape = (v: string) =>
     v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const pages = project.pages.map((p) => pageHref(p.slug));
+  const shortcuts = (app.install.shortcuts ?? []).flatMap((link) => {
+    const page = project.pages.find((p) => p.id === link.page);
+    return page ? [{ name: link.label.trim() || page.name, url: pageHref(page.slug) }] : [];
+  });
   const precache = [
     ".",
     ...pages,
@@ -526,6 +534,7 @@ function appFiles(project: Project, releaseBase: string): Artifact[] {
           display: "standalone",
           theme_color: accent,
           background_color: background,
+          ...(shortcuts.length ? { shortcuts } : {}),
           icons: [
             { src: "icon-192.png", sizes: "192x192", type: "image/png" },
             { src: "icon-512.png", sizes: "512x512", type: "image/png" },

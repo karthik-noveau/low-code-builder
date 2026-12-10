@@ -62,6 +62,7 @@ const platformHook = (name: "stripe" | "razorpay", event: object) => {
 };
 
 interface Session {
+  success_url: string;
   id: string;
   url: string;
   amount_total: number;
@@ -279,6 +280,7 @@ function startFake() {
           const form = new URLSearchParams(body);
           const id = `cs_test_${sessions.size + 1}`;
           const session: Session = {
+            success_url: form.get("success_url")!,
             id,
             url: `https://checkout.stripe.test/${id}`,
             amount_total:
@@ -1383,12 +1385,17 @@ describe.skipIf(!enabled)(
 
       it("holds the stock, pays through Stripe and confirms from a signed webhook", async () => {
         const token = await cart(2);
-        const started = await shop("checkout", { token, ...shopper });
+        const returnTo = `${config.siteOrigin}/sites/${store}/_store/shop.html`;
+        const invalid = await shop("checkout", { token, ...shopper, returnTo: `${config.siteOrigin}/sites/${randomUUID()}/_store/shop.html` });
+        expect(invalid.status).toBe(422);
+        expect(await stock()).toBe(3);
+        const started = await shop("checkout", { token, ...shopper, returnTo });
         expect(started.status).toBe(201);
         expect(started.data.url).toMatch(/^https:\/\/checkout\.stripe\.test\//);
         const session = [...sessions.values()].at(-1)!;
         expect(session).toMatchObject({
           amount_total: 5000,
+          success_url: `${returnTo}?order=${started.data.orderId}`,
           client_reference_id: started.data.orderId,
           metadata: { forma_site: store, forma_kind: "order" },
         });

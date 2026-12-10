@@ -157,6 +157,16 @@ export function TextToolbar({
       aria-label="Text tools"
       data-text-tools=""
       style={position}
+      onBlur={(e) => {
+        const next = e.relatedTarget;
+        const editor = richEditing.current;
+        if (
+          editor &&
+          next !== editor.element &&
+          !e.currentTarget.contains(next)
+        )
+          editor.finish();
+      }}
     >
       {wordsOnly ? null : (
         <>
@@ -240,10 +250,6 @@ export function TextToolbar({
             setLinkBox(null);
             if (link === undefined) t?.focus();
           }}
-          onLeave={() => {
-            setLinkBox(null);
-            richEditing.current?.finish();
-          }}
         />
       )}
     </div>
@@ -259,15 +265,12 @@ function LinkBox({
   style,
   pages,
   onClose,
-  onLeave,
 }: {
   initial: InlineLink;
   style: CSSProperties;
   pages: { name: string; href: string }[];
   /** A link to apply, null to remove it, undefined to just close; returns an error. */
   onClose: (link: InlineLink | null | undefined) => string | undefined;
-  /** Focus went somewhere else (not the text, not the tools). */
-  onLeave: () => void;
 }) {
   const [url, setUrl] = useState(initial.href);
   const [newTab, setNewTab] = useState(!!initial.newTab);
@@ -309,11 +312,6 @@ function LinkBox({
       role="dialog"
       aria-label="Link"
       onKeyDown={key}
-      onBlur={(e) => {
-        const to = e.relatedTarget as HTMLElement | null;
-        if (to?.closest("[data-text-tools], .inline-copy.is-editing")) return;
-        onLeave();
-      }}
     >
       <label className="text-link-field">
         <span>Link to</span>

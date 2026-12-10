@@ -114,6 +114,18 @@ describe("store migration", () => {
       imported: { from: "shopify", orders: 7, spent: 123450, currency: "USD" },
     });
     expect(overview.analytics.returningCustomers).toBe(1);
+    // A second store's file, imported twice, is counted once too.
+    for (let i = 0; i < 2; i++)
+      await admin("customers", "POST", {
+        source: "csv",
+        customers: [
+          { email: "asha@example.com", name: "Asha", orders: 3, spent: 1000 },
+        ],
+      });
+    const both = (await admin()).data as CommerceOverview;
+    expect(
+      both.customers.find((c) => c.email === "asha@example.com"),
+    ).toMatchObject({ orders: 10, spent: { USD: 124450 } });
     expect(
       overview.submissions
         .filter((s) => s.kind === "newsletter" && s.consent)
@@ -244,7 +256,7 @@ describe("store migration", () => {
     const shirt = await page("products/linen-shirt");
     expect(shirt.status).toBe(200);
     expect(shirt.html).toContain('"@type":"Product"');
-    expect(shirt.html).toContain(`/store?site=${site}&amp;product=`);
+    expect(shirt.html).toContain("./_store/shop.html?product=");
     // …and the Wix one forwards to it.
     expect((await page("product-page/linen-shirt")).html).toContain(
       'url=../products/linen-shirt.html"',
@@ -253,7 +265,7 @@ describe("store migration", () => {
       "collection=Summer+Shirts",
     );
     expect((await page("collections/all")).html).toContain(
-      `/store?site=${site}`,
+      "../_store/shop.html",
     );
     expect((await page("products/never-existed")).status).toBe(404);
   });

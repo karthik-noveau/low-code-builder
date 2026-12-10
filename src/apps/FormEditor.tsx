@@ -181,6 +181,8 @@ export function FormEditor({
   );
   const [placeOn, setPlaceOn] = useState(store.activePage);
   const f = form;
+  const startLink = f.startLink;
+  const startPage = store.project.pages.find((page) => page.id === startLink?.page);
   const table = tableOf(app, f.table);
   const update = (values: Partial<AppForm>, key?: string) =>
     edit(
@@ -653,6 +655,44 @@ export function FormEditor({
           ))}
         </details>
       )}
+
+      <Group
+        title="FIRST SCREEN LINK"
+        intro="Offer another path before visitors fill in this form."
+      >
+        <Select
+          label="Link to page"
+          value={startPage?.id ?? ""}
+          options={[
+            { id: "", label: "No link" },
+            ...store.project.pages.map((page) => ({
+              id: page.id,
+              label: page.name,
+            })),
+          ]}
+          onChange={(page) =>
+            update({
+              startLink: page
+                ? {
+                    page,
+                    label: startLink?.label ||
+                      (store.project.pages.find((target) => target.id === page)?.name ?? "").slice(0, 120),
+                  }
+                : undefined,
+            })
+          }
+        />
+        {startLink && startPage && (
+          <Field
+            label="Link text"
+            maxLength={120}
+            value={startLink.label}
+            onChange={(label) =>
+              update({ startLink: { ...startLink, label } }, "start-link")
+            }
+          />
+        )}
+      </Group>
 
       <Group title="DELETE">
         <button

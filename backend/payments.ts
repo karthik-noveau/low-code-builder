@@ -838,6 +838,35 @@ export function currencyCode(symbol: string) {
     } as Record<string, string>
   )[s];
 }
+/**
+ * Skynoveau counts every currency in hundredths. Stripe and Razorpay count
+ * these in whole units (¥1,500 is 1500, not 150000), so amounts are
+ * converted where they cross to the provider and back.
+ */
+const WHOLE_UNITS = new Set([
+  "BIF",
+  "CLP",
+  "DJF",
+  "GNF",
+  "JPY",
+  "KMF",
+  "KRW",
+  "MGA",
+  "PYG",
+  "RWF",
+  "UGX",
+  "VND",
+  "VUV",
+  "XAF",
+  "XOF",
+  "XPF",
+]);
+export const toProvider = (amount: number, currency?: string) =>
+  WHOLE_UNITS.has((currency ?? "").toUpperCase())
+    ? Math.round(amount / 100)
+    : amount;
+export const fromProvider = (amount: number, currency?: string) =>
+  WHOLE_UNITS.has((currency ?? "").toUpperCase()) ? amount * 100 : amount;
 export interface CheckoutInput {
   requestId: string;
   reference: string;
@@ -868,7 +897,9 @@ export async function createCheckout(
       mode: "payment",
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": code.toLowerCase(),
-      "line_items[0][price_data][unit_amount]": String(input.amount),
+      "line_items[0][price_data][unit_amount]": String(
+        toProvider(input.amount, code),
+      ),
       "line_items[0][price_data][product_data][name]": input.description,
       client_reference_id: input.requestId,
       "metadata[forma_reference]": input.reference,
@@ -901,7 +932,7 @@ export async function createCheckout(
   const { ok, data } = await call<{ id?: string; short_url?: string }>(
     "/v1/payment_links",
     {
-      amount: input.amount,
+      amount: toProvider(input.amount, code),
       currency: code,
       description: input.description,
       reference_id: input.reference,
@@ -955,16 +986,24 @@ export async function checkoutPaid(
     const { ok, data } = await call<{
       payment_status?: string;
       amount_total?: number;
+      currency?: string;
     }>(`/v1/checkout/sessions/${encodeURIComponent(checkout.id)}`);
     if (!ok) return signed();
-    return data.payment_status === "paid" && data.amount_total === amount;
+    return (
+      data.payment_status === "paid" &&
+      data.amount_total === toProvider(amount, data.currency)
+    );
   }
   const { ok, data } = await call<{
     status?: string;
     amount_paid?: number;
+    currency?: string;
   }>(`/v1/payment_links/${encodeURIComponent(checkout.id)}`);
   if (!ok) return signed();
-  return data.status === "paid" && (data.amount_paid ?? 0) >= amount;
+  return (
+    data.status === "paid" &&
+    (data.amount_paid ?? 0) >= toProvider(amount, data.currency)
+  );
 }
 
 /**
@@ -1120,7 +1159,12 @@ export async function readWebhook(
       checkoutId: str(pick(session, "id")),
       ...(pick(session, "payment_status") === "paid" &&
       typeof pick(session, "amount_total") === "number"
-        ? { paid: pick(session, "amount_total") as number }
+        ? {
+            paid: fromProvider(
+              pick(session, "amount_total") as number,
+              str(pick(session, "currency")),
+            ),
+          }
         : {}),
     };
   } else {
@@ -1135,7 +1179,12 @@ export async function readWebhook(
       checkoutId: str(pick(link, "id")),
       ...(pick(link, "status") === "paid" &&
       typeof pick(link, "amount_paid") === "number"
-        ? { paid: pick(link, "amount_paid") as number }
+        ? {
+            paid: fromProvider(
+              pick(link, "amount_paid") as number,
+              str(pick(link, "currency")),
+            ),
+          }
         : {}),
     };
   }
@@ -1214,8 +1263,12 @@ export async function refundCheckout(
   const call = await caller(siteId, stored);
   if (checkout.provider === "stripe") {
     const session = await call<
-      ProviderError & { payment_intent?: string | { id?: string } }
+      ProviderError & {
+        payment_intent?: string | { id?: string };
+        currency?: string;
+      }
     >(`/v1/checkout/sessions/${encodeURIComponent(checkout.id)}`);
+    const cur = session.data.currency;
     if (!session.ok)
       throw refundError(name, session.status, session.data, !!stored.via);
     const intent =
@@ -1229,7 +1282,7 @@ export async function refundCheckout(
       "/v1/refunds",
       new URLSearchParams({
         payment_intent: intent,
-        amount: String(amount),
+        amount: String(toProvider(amount, cur)),
         "metadata[forma_reference]": reference,
         "metadata[forma_refund]": key,
       }),
@@ -1241,13 +1294,19 @@ export async function refundCheckout(
       422,
       "Stripe couldn’t refund this payment. Refund it in your Stripe dashboard.",
     );
-    return { id: data.id, amount: data.amount ?? amount };
+    return {
+      id: data.id,
+      amount:
+        data.amount === undefined ? amount : fromProvider(data.amount, cur),
+    };
   }
   const link = await call<
     ProviderError & {
       payments?: { payment_id?: string; status?: string }[] | null;
+      currency?: string;
     }
   >(`/v1/payment_links/${encodeURIComponent(checkout.id)}`);
+  const cur = link.data.currency;
   if (!link.ok) throw refundError(name, link.status, link.data, !!stored.via);
   // A partly refunded payment stays captured; a fully refunded one says so.
   const paymentId = link.data.payments?.find(
@@ -1274,11 +1333,13 @@ export async function refundCheckout(
   const found = earlier.data.items?.find(
     (r) => r.receipt === key && r.id && r.status !== "failed",
   );
-  if (found) return { id: found.id!, amount: found.amount ?? amount };
+  const back = (got?: number) =>
+    got === undefined ? amount : fromProvider(got, cur);
+  if (found) return { id: found.id!, amount: back(found.amount) };
   const { ok, status, data } = await call<ProviderError & Refund>(
     `${path}/refund`,
     {
-      amount,
+      amount: toProvider(amount, cur),
       speed: "normal",
       receipt: key,
       notes: { forma_reference: reference },
@@ -1290,5 +1351,5 @@ export async function refundCheckout(
     422,
     "Razorpay couldn’t refund this payment. Refund it in your Razorpay dashboard.",
   );
-  return { id: data.id, amount: data.amount ?? amount };
+  return { id: data.id, amount: back(data.amount) };
 }

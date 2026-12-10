@@ -34,6 +34,28 @@ describe("search and speed scorecard", () => {
     home.title = "";
     expect(failing(project)).toContain(`seo-title-${home.id}`);
   });
+  it("agrees with Review site on shared descriptions and the share image", () => {
+    const project = createProject("botanical");
+    const [home, second] = project.pages;
+    const said =
+      "Houseplants grown with care and delivered across the city to your door.";
+    home.description = said;
+    second.description = said;
+    project.seo = { ...project.seo!, image: "" };
+    for (const page of project.pages) page.image = "";
+    const before = scoreProject(project).seo;
+    const ids = failing(project);
+    expect(ids).toContain(`seo-unique-description-${home.id}`);
+    expect(ids).toContain("seo-share-image");
+    expect(before).toBeLessThan(100);
+    second.description =
+      "Every plant in the shop, with light needs, pot sizes and prices.";
+    project.seo = { ...project.seo!, image: "/images/botanical.jpg" };
+    const after = failing(project);
+    expect(after).not.toContain(`seo-unique-description-${home.id}`);
+    expect(after).not.toContain("seo-share-image");
+    expect(scoreProject(project).seo).toBeGreaterThan(before);
+  });
   it("asks for one main heading per page", () => {
     const project = createProject("blank");
     expect(failing(project)).toContain(`seo-heading-${project.pages[0].id}`);

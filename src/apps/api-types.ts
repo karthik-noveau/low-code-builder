@@ -7,6 +7,8 @@
  * deletes are POST …/delete.
  *   GET  /sites/:id/app                                  → AppInfo
  *   GET  /sites/:id/app/records?table=:tableId           → RecordList
+ *   GET  /sites/:id/app/records/page?table=:tableId      → RecordPage
+ *   POST /sites/:id/app/records/index?table=:tableId     → { ready } for one backfill batch
  *   POST /sites/:id/app/records                          { table, values } → { record } 201
  *   PUT  /sites/:id/app/records/:recordId                { values, revision } → { record }
  *   POST /sites/:id/app/records/:recordId/delete         → { deleted: true }; 409 when linked records exist
@@ -57,6 +59,17 @@ export type LinkTitles = Record<string, Record<string, string>>;
 export interface RecordList {
   records: AppRecord[];
   links: LinkTitles;
+}
+export interface RecordPage {
+  records: {
+    id: string;
+    title: string;
+    ref: string;
+    status: string;
+    createdAt: string;
+  }[];
+  next?: string;
+  ready: boolean;
 }
 export interface Summary {
   cards: { id: string; name: string; value: number; money: boolean }[];

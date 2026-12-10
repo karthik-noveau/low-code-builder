@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { shopperToken, storeRequest } from "./client";
+import { productImage, publishedStore, shopperHref } from "./published-store";
 import {
   startStoreTracking,
   trackPurchaseOnce,
@@ -47,6 +48,16 @@ interface StoreData {
   tracking?: StoreTracking;
 }
 type Page = "shop" | "cart" | "checkout" | "receipt" | "journal" | "contact";
+function linkedPage(params: URLSearchParams): Page {
+  if (params.has("story")) return "journal";
+  const view = params.get("view");
+  return view === "cart" ||
+    view === "checkout" ||
+    view === "contact" ||
+    view === "journal"
+    ? view
+    : "shop";
+}
 /**
  * Where this visit came from, kept for the tab so an order is credited to it
  * (backend/insights.ts): a campaign link's utm_* (also passed on by the
@@ -142,7 +153,9 @@ export function Storefront({ siteId }: { siteId: string }) {
   const [data, setData] = useState<StoreData>(),
     [cart, setCart] = useState<CartResponse>(),
     [token, setToken] = useState("");
-  const [page, setPage] = useState<Page>("shop"),
+  const [page, setPage] = useState<Page>(() =>
+      linkedPage(new URLSearchParams(location.search)),
+    ),
     [marketId, setMarketId] = useState(""),
     [country, setCountry] = useState("");
   const [search, setSearch] = useState(""),
@@ -157,6 +170,10 @@ export function Storefront({ siteId }: { siteId: string }) {
     [notice, setNotice] = useState("");
   const [order, setOrder] = useState<Order>(),
     [receipt, setReceipt] = useState("");
+  const [orderCartToken, setOrderCartToken] = useState("");
+  const [linkedOrder, setLinkedOrder] = useState(() =>
+    new URLSearchParams(location.search).get("order"),
+  );
   const [article, setArticleState] = useState<ContentEntry>();
   // A story's slug is its address: ?story=<slug> opens it, and opening one updates the URL.
   const setArticle = (entry?: ContentEntry) => {
@@ -173,7 +190,8 @@ export function Storefront({ siteId }: { siteId: string }) {
     setCart(undefined);
     setToken("");
     try {
-      localStorage.removeItem(storageKey);
+      if (localStorage.getItem(storageKey) === token)
+        localStorage.removeItem(storageKey);
     } catch {
       /* No persistent cart. */
     }
@@ -280,16 +298,18 @@ export function Storefront({ siteId }: { siteId: string }) {
   // Back from Stripe or Razorpay (?order=<id>): show that order's receipt.
   const loaded = !!data;
   useEffect(() => {
-    if (!loaded) return;
-    const url = new URL(location.href);
-    const id = url.searchParams.get("order");
-    if (!id) return;
-    url.searchParams.delete("order");
-    history.replaceState(history.state, "", url);
-    let saved: { orderId: string; receipt: string } | undefined;
+    if (!loaded || loading || !linkedOrder) return;
+    let active = true;
+    const id = linkedOrder;
+    let saved:
+      { orderId: string; receipt: string; cartToken?: string } | undefined;
     try {
       saved =
-        JSON.parse(localStorage.getItem(receiptKey) || "null") ?? undefined;
+        JSON.parse(
+          localStorage.getItem(`${receiptKey}:${id}`) ||
+            localStorage.getItem(receiptKey) ||
+            "null",
+        ) ?? undefined;
     } catch {
       /* Nothing saved in this browser. */
     }
@@ -300,25 +320,34 @@ export function Storefront({ siteId }: { siteId: string }) {
       return;
     }
     const { receipt: secret } = saved;
+    setOrderCartToken(saved.cartToken || "");
     void storeRequest<{ order: Order }>(siteId, `orders/${id}/receipt`, {
       receipt: secret,
     })
       .then((result) => {
+        if (!active) return;
         setOrder(result.order);
         setReceipt(secret);
         setPage("receipt");
-        if (result.order.status === "paid") {
-          setCart(undefined);
-          setToken("");
+        if (result.order.status === "paid" && saved.cartToken) {
           try {
-            localStorage.removeItem(storageKey);
+            if (localStorage.getItem(storageKey) === saved.cartToken) {
+              localStorage.removeItem(storageKey);
+              setCart(undefined);
+              setToken("");
+            }
           } catch {
             /* No persistent cart. */
           }
         }
       })
-      .catch((e) => setError(messageOf(e)));
-  }, [loaded, siteId, receiptKey, storageKey]);
+      .catch((e) => {
+        if (active) setError(messageOf(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [loaded, loading, linkedOrder, siteId, receiptKey, storageKey]);
   const market =
     data?.settings.markets.find((m) => m.id === marketId) ||
     data?.settings.markets[0];
@@ -403,22 +432,6 @@ export function Storefront({ siteId }: { siteId: string }) {
         });
     }
   };
-  /** Leaves a product's page (?product=) for the whole catalog. */
-  const showAll = () => {
-    setRequestedProduct("");
-    const url = new URL(location.href);
-    if (!url.searchParams.has("product")) return;
-    // Opened from the catalog (one product page or several): step back to
-    // it, so Back doesn't show the catalog twice.
-    const depth = (history.state as { formaProducts?: number } | null)
-      ?.formaProducts;
-    if (depth) {
-      history.go(-depth);
-      return;
-    }
-    url.searchParams.delete("product");
-    history.replaceState(history.state, "", url);
-  };
   /** The store page scrolls itself (the app pins the window; commerce.css). */
   const toTop = (behavior: ScrollBehavior = "auto") =>
     document
@@ -428,12 +441,9 @@ export function Storefront({ siteId }: { siteId: string }) {
   const openProduct = (id: string) => {
     const url = new URL(location.href);
     url.searchParams.set("product", id);
-    const state = history.state as { formaProducts?: number } | null;
-    history.pushState(
-      { ...state, formaProducts: (state?.formaProducts ?? 0) + 1 },
-      "",
-      url,
-    );
+    for (const key of ["view", "story", "order"]) url.searchParams.delete(key);
+    setLinkedOrder(null);
+    history.pushState(null, "", url);
     setRequestedProduct(id);
     setPage("shop");
     setError("");
@@ -441,13 +451,21 @@ export function Storefront({ siteId }: { siteId: string }) {
     toTop();
   };
   useEffect(() => {
-    const back = () =>
-      setRequestedProduct(
-        new URLSearchParams(location.search).get("product") || "",
+    const back = () => {
+      const params = new URLSearchParams(location.search);
+      setRequestedProduct(params.get("product") || "");
+      setCollection(params.get("collection") || "");
+      setArticleState(
+        data?.content.find((entry) => entry.slug === params.get("story")),
       );
+      setPage(linkedPage(params));
+      setLinkedOrder(params.get("order"));
+      setError("");
+      setNotice("");
+    };
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
-  }, []);
+  }, [data]);
   // Each product page opened counts once per visit.
   useEffect(() => {
     if (
@@ -511,9 +529,16 @@ export function Storefront({ siteId }: { siteId: string }) {
       })),
     });
   }, [order]);
-  const navigate = (next: Page) => {
-    if (next === "shop") showAll();
-    if (article) setArticle(undefined);
+  const navigate = (next: Page, orderId?: string) => {
+    const url = new URL(location.href);
+    for (const key of ["product", "story", "view", "order"])
+      url.searchParams.delete(key);
+    if (next === "receipt" && orderId) url.searchParams.set("order", orderId);
+    else if (next !== "shop") url.searchParams.set("view", next);
+    if (location.href !== url.href) history.pushState(null, "", url);
+    setRequestedProduct("");
+    setArticleState(undefined);
+    setLinkedOrder(null);
     setPage(next);
     setError("");
     setNotice("");
@@ -540,10 +565,34 @@ export function Storefront({ siteId }: { siteId: string }) {
           country,
         },
         attribution: visitSource(siteId),
+        ...(publishedStore() && {
+          returnTo: location.origin + location.pathname,
+        }),
       });
-      const saved = { orderId: result.orderId, receipt: result.receipt };
+      const saved = {
+        orderId: result.orderId,
+        receipt: result.receipt,
+        cartToken: token,
+      };
       try {
-        localStorage.setItem(receiptKey, JSON.stringify(saved));
+        // Preserve the previous receipt from older stores that kept only the last order.
+        const previous = localStorage.getItem(receiptKey);
+        if (previous) {
+          try {
+            const old = JSON.parse(previous) as { orderId?: string };
+            if (
+              old.orderId &&
+              !localStorage.getItem(`${receiptKey}:${old.orderId}`)
+            ) {
+              localStorage.setItem(`${receiptKey}:${old.orderId}`, previous);
+            }
+          } catch {
+            /* A corrupt older receipt does not prevent saving this order. */
+          }
+        }
+        const value = JSON.stringify(saved);
+        localStorage.setItem(receiptKey, value);
+        localStorage.setItem(`${receiptKey}:${saved.orderId}`, value);
       } catch {
         /* Receipt remains available in the current visit. */
       }
@@ -553,6 +602,7 @@ export function Storefront({ siteId }: { siteId: string }) {
         location.assign(result.url);
         return;
       }
+      setOrderCartToken(token);
       setReceipt(result.receipt);
       const receiptData = await storeRequest<{ order: Order }>(
         siteId,
@@ -560,7 +610,7 @@ export function Storefront({ siteId }: { siteId: string }) {
         { receipt: result.receipt },
       );
       setOrder(receiptData.order);
-      navigate("receipt");
+      navigate("receipt", result.orderId);
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -579,7 +629,7 @@ export function Storefront({ siteId }: { siteId: string }) {
       );
       setOrder(result.order);
       if (result.order.status !== "pending") {
-        clearCart();
+        if (orderCartToken && orderCartToken === token) clearCart();
         setNotice("Test payment completed. No money was taken.");
       }
     } catch (e) {
@@ -600,7 +650,12 @@ export function Storefront({ siteId }: { siteId: string }) {
         { receipt },
       );
       setOrder(result.order);
-      if (result.order.status === "paid") clearCart();
+      if (
+        result.order.status === "paid" &&
+        orderCartToken &&
+        orderCartToken === token
+      )
+        clearCart();
       else if (result.order.status === "pending")
         setNotice("No payment yet. If you’ve just paid, give it a minute.");
     } catch (e) {
@@ -614,7 +669,11 @@ export function Storefront({ siteId }: { siteId: string }) {
       const stored = localStorage.getItem(receiptKey);
       if (!stored)
         throw new Error("No previous order is saved in this browser.");
-      const saved = JSON.parse(stored) as { orderId: string; receipt: string };
+      const saved = JSON.parse(stored) as {
+        orderId: string;
+        receipt: string;
+        cartToken?: string;
+      };
       const result = await storeRequest<{ order: Order }>(
         siteId,
         `orders/${saved.orderId}/receipt`,
@@ -622,7 +681,8 @@ export function Storefront({ siteId }: { siteId: string }) {
       );
       setOrder(result.order);
       setReceipt(saved.receipt);
-      navigate("receipt");
+      setOrderCartToken(saved.cartToken || "");
+      navigate("receipt", saved.orderId);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -671,8 +731,11 @@ export function Storefront({ siteId }: { siteId: string }) {
               <span className="store-eyebrow">
                 Welcome to {data.settings.name}
               </span>
-              <h1>Find your next favorite.</h1>
-              <p>Thoughtful products, ready to make part of your everyday.</p>
+              <h1>{data.settings.headline || "Find your next favorite."}</h1>
+              <p>
+                {data.settings.introduction ??
+                  "Thoughtful products, ready to make part of your everyday."}
+              </p>
             </div>
             <label className="commerce-field store-market">
               Shopping in
@@ -719,7 +782,11 @@ export function Storefront({ siteId }: { siteId: string }) {
                   key={c || "all"}
                   aria-pressed={collection === c}
                   onClick={() => {
-                    showAll();
+                    const url = new URL(location.href);
+                    if (c) url.searchParams.set("collection", c);
+                    else url.searchParams.delete("collection");
+                    if (url.href !== location.href)
+                      history.pushState(null, "", url);
                     setCollection(c);
                   }}
                 >
@@ -735,14 +802,15 @@ export function Storefront({ siteId }: { siteId: string }) {
                 aria-label="Search store products"
                 placeholder="Search products"
                 value={search}
-                onChange={(e) => {
-                  showAll();
-                  setSearch(e.target.value);
-                }}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </label>
           </div>
-          <div className="store-grid">
+          <div
+            className="store-grid"
+            data-columns={data.settings.catalogColumns}
+            data-image-shape={data.settings.catalogImageShape}
+          >
             {products.map((product) => (
               <ProductCard
                 key={`${product.id}-${market.id}`}
@@ -773,7 +841,11 @@ export function Storefront({ siteId }: { siteId: string }) {
         </>
       );
     }
-    if (page === "cart")
+    if (
+      page === "cart" ||
+      (page === "checkout" &&
+        (!cart?.cart.lines.length || data.checkout === false))
+    )
       return (
         <div className="store-cart">
           <h1>Your cart</h1>
@@ -1354,7 +1426,12 @@ export function Storefront({ siteId }: { siteId: string }) {
       )}
       <div className="store-shell">
         <header className="store-header">
-          <a className="store-logo" href={`/store?site=${siteId}`}>
+          <a
+            className="store-logo"
+            href={
+              publishedStore() ? "../index.html" : shopperHref(siteId, "shop")
+            }
+          >
             {data?.settings.name || "Store"}
           </a>
           <nav className="store-nav" aria-label="Store navigation">
@@ -1432,12 +1509,14 @@ export function Storefront({ siteId }: { siteId: string }) {
                 ? error
                 : "Please check back soon."}
             </p>
-            <p className="store-closed-owner">
-              Own this store?{" "}
-              <a href={`/commerce?site=${encodeURIComponent(siteId)}`}>
-                Open it from Store management → Markets
-              </a>
-            </p>
+            {!publishedStore() && (
+              <p className="store-closed-owner">
+                Own this store?{" "}
+                <a href={`/commerce?site=${encodeURIComponent(siteId)}`}>
+                  Open it from Store management → Markets
+                </a>
+              </p>
+            )}
           </div>
         ) : (
           <main>{content()}</main>
@@ -1454,9 +1533,9 @@ export function Storefront({ siteId }: { siteId: string }) {
               View your last order
             </button>
             {data?.accounts !== false && (
-              <a href={`/customer?site=${siteId}`}>Your account</a>
+              <a href={shopperHref(siteId, "account")}>Your account</a>
             )}
-            <span>Built with Skynoveau</span>
+            {!publishedStore() && <span>Built with Skynoveau</span>}
           </div>
         </footer>
       </div>
@@ -1488,7 +1567,12 @@ function ProductCard({
     e.preventDefault();
     onOpen();
   };
-  const href = `?${new URLSearchParams({ site: new URLSearchParams(location.search).get("site") || "", product: product.id })}`;
+  const params = new URLSearchParams(location.search);
+  params.delete("story");
+  params.delete("order");
+  params.delete("unsubscribe");
+  params.set("product", product.id);
+  const href = `?${params}`;
   const variant = product.variants.find((v) => v.id === variantId)!;
   const price =
     currency === baseCurrency ? variant.price : variant.prices[currency];
@@ -1721,7 +1805,7 @@ function ProductThumb({
   return image ? (
     <img
       className={className}
-      src={image}
+      src={productImage(image)}
       alt={large ? title : ""}
       loading="lazy"
     />

@@ -21,7 +21,7 @@ import {
   scrollIntoCanvas,
   selectionLock,
 } from "./actions";
-import { rootValid } from "../validate";
+import { MAX_DEPTH, rootValid } from "../validate";
 
 vi.mock("../../cloud/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../cloud/client")>()),
@@ -294,25 +294,40 @@ describe("block menu", () => {
 });
 
 describe("keyboard selection", () => {
-  it("moves through siblings with Tab and Shift+Tab, and goes inside with Enter", () => {
+  it("moves through siblings with Left and Right while keeping Tab available for focus", () => {
     const { section, heading, text, row } = setup();
     useStudio.getState().select(section, heading.id);
     render(<Studio />);
     const key = (key: string, extra = {}) =>
       fireEvent.keyDown(document.body, { key, ...extra });
-    key("Tab");
+    expect(key("Tab")).toBe(true);
+    expect(useStudio.getState().selectedBlock).toBe(heading.id);
+    key("ArrowRight");
     expect(useStudio.getState().selectedBlock).toBe(text.id);
-    key("Tab");
+    key("ArrowRight");
     expect(useStudio.getState().selectedBlock).toBe(row.id);
     // Wraps around.
-    key("Tab");
+    key("ArrowRight");
     expect(useStudio.getState().selectedBlock).toBe(heading.id);
-    key("Tab", { shiftKey: true });
+    key("ArrowLeft");
     expect(useStudio.getState().selectedBlock).toBe(row.id);
     key("Enter");
     expect(useStudio.getState().selectedBlock).toBe(row.children![0].id);
     key("Escape");
     expect(useStudio.getState().selectedBlock).toBe(row.id);
+  });
+  it("leaves the draft and selection intact when using editing shortcuts in Preview", () => {
+    const { section, heading } = setup();
+    useStudio.getState().select(section, heading.id);
+    render(<Studio />);
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    fireEvent.keyDown(document.body, { key: "Delete" });
+    fireEvent.keyDown(document.body, { key: "d", ctrlKey: true });
+    expect(types(rootOf(section))).toEqual(["heading", "text", "row"]);
+    expect(useStudio.getState().past).toHaveLength(0);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Preview" })).toBeTruthy();
+    expect(useStudio.getState().selectedBlock).toBe(heading.id);
   });
   it("shows the shortcut sheet with ?", () => {
     setup();
@@ -399,6 +414,22 @@ describe("Style and Layout controls", () => {
 });
 
 describe("Add panel search and keyboard", () => {
+  it("keeps the real selection when the project rejects a block at maximum depth", () => {
+    const { section, root } = setup();
+    const store = useStudio.getState();
+    let parent = root.id;
+    for (let depth = 0; depth < MAX_DEPTH; depth += 1) {
+      const box = createNode("box");
+      expect(store.insertNode(section, parent, box)).toBe(box.id);
+      parent = box.id;
+    }
+    const before = useStudio.getState();
+    const rejected = store.insertNode(section, parent, createNode("heading"));
+    expect(rejected).toBeUndefined();
+    expect(useStudio.getState().project).toBe(before.project);
+    expect(useStudio.getState().selectedBlock).toBe(parent);
+    expect(useStudio.getState().past).toBe(before.past);
+  });
   it("finds blocks and sections in one search, and Enter adds the first", () => {
     const { section, heading } = setup();
     useStudio.getState().select(section, heading.id);
@@ -433,6 +464,17 @@ describe("locked blocks", () => {
     useStudio
       .getState()
       .updateNode(section, id, (n) => ({ ...n, locked: true }));
+  it("protects locked descendants when deleting a container or its section", () => {
+    const { section, row } = setup();
+    lock(section, row.children![0].id);
+    const store = useStudio.getState();
+    store.select(section, row.id);
+    expect(selectionLock("delete")).toContain("Unlock it in Layers");
+    store.removeNode(section, row.id);
+    store.removeSection(section);
+    expect(useStudio.getState().project).toBe(store.project);
+    expect(useStudio.getState().past).toBe(store.past);
+  });
   it("can't be moved, deleted or added to, but stay editable", () => {
     const { section, heading, row } = setup();
     lock(section, row.id);

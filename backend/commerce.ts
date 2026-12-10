@@ -43,6 +43,8 @@ import type {
 import { accountsOpen } from "./shoppers";
 import { cognitoUser } from "./invites";
 import { remindCheckout, reminderDue } from "./marketing";
+import { liveShopUrl, shopLink, storeReceiptUrl } from "./store-links";
+import { getSite } from "./sites";
 import { storeTracking } from "./insights";
 import { getConnection, refundCheckout, type Checkout } from "./payments";
 import { refundAmount } from "../src/commerce/refunds";
@@ -219,9 +221,17 @@ export async function saveSettings(
     422,
     "Market IDs must be unique.",
   );
+  const catalogColumns = input.catalogColumns ?? stored.catalogColumns ?? "auto";
+  const catalogImageShape = input.catalogImageShape ?? stored.catalogImageShape ?? "portrait";
+  insist(catalogColumns === "auto" || catalogColumns === 2 || catalogColumns === 3 || catalogColumns === 4, 422, "Choose two, three, four, or automatic catalog columns.");
+  insist(catalogImageShape === "portrait" || catalogImageShape === "square" || catalogImageShape === "landscape", 422, "Choose a supported catalog image shape.");
   const next = {
     ...stored,
+    catalogColumns,
+    catalogImageShape,
     linkFromWebsite: input.linkFromWebsite === true,
+    headline: input.headline === undefined ? stored.headline : text(input.headline, "store headline", 120, true),
+    introduction: input.introduction === undefined ? stored.introduction : text(input.introduction, "store introduction", 450, true),
     useCatalogOnWebsite: input.useCatalogOnWebsite === true,
     name: text(input.name, "store name", 120),
     currency: currency(input.currency),
@@ -767,6 +777,7 @@ export async function checkout(siteId: string, input: Record<string, unknown>) {
       receipt,
       checkoutKey,
       store.name,
+      await storeReceiptUrl(siteId, store.owner, id, input.returnTo),
     );
   await transact([
     put(siteId, "ORDER", id, order),
@@ -1551,7 +1562,7 @@ export async function submitForm(
         siteId,
         address,
         "Your newsletter subscription",
-        `You opted in to this store's updates. Unsubscribe at ${config.editorOrigin}/store?site=${siteId}&unsubscribe=${token}`,
+        `You opted in to this store's updates. Unsubscribe at ${shopLink(await liveShopUrl(await getSite(store.owner, siteId)), { unsubscribe: token })}`,
       ),
     );
   }

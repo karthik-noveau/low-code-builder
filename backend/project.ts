@@ -2,6 +2,7 @@ import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import {
   validateProject,
+  MAX_SITE_PAGES,
   sectionMeta,
   flattenBlocks,
   type Project,
@@ -42,7 +43,9 @@ export function decodeProject(bytes: Buffer): {
     ...(p.savedSections || []),
   ];
   insist(
-    p.pages.length <= 50 && sections.length <= 300 && p.assets.length <= 200,
+    p.pages.length <= MAX_SITE_PAGES &&
+      sections.length <= 300 &&
+      p.assets.length <= 200,
     422,
     "A site can have up to 50 pages, 300 sections and 200 saved images.",
   );
