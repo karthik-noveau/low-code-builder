@@ -200,6 +200,42 @@ describe("App form sections on the canvas and published site", () => {
 });
 
 describe("App builder", () => {
+  it("configures a first-screen link and removes it when the destination is deleted", () => {
+    const app = rewards();
+    state().installApp(app);
+    const target = state().project.pages[1];
+    const [form] = app.forms;
+    render(
+      <AppBuilder
+        onClose={() => {}}
+        notify={vi.fn()}
+        initial={{ tab: "forms", id: form.id }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Link to page"), {
+      target: { value: target.id },
+    });
+    fireEvent.change(screen.getByLabelText("Link text"), {
+      target: { value: "Browse products" },
+    });
+    expect(state().project.app?.forms[0].startLink).toEqual({
+      page: target.id,
+      label: "Browse products",
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add home screen shortcut" }));
+    fireEvent.change(screen.getByLabelText("Shortcut 1 page"), {
+      target: { value: target.id },
+    });
+    expect(state().project.app?.install.shortcuts?.[0].page).toBe(target.id);
+    cleanup();
+    state().removePage(target.id);
+    expect(state().project.app?.forms[0].startLink).toBeUndefined();
+    expect(state().project.app?.install.shortcuts).toEqual([]);
+    state().undo();
+    expect(state().project.app?.forms[0].startLink?.page).toBe(target.id);
+    expect(state().project.app?.install.shortcuts?.[0].page).toBe(target.id);
+  });
   it("builds an app from a template and adds its forms to a new page", () => {
     const notify = vi.fn();
     render(<AppBuilder onClose={() => {}} notify={notify} />);

@@ -25,6 +25,7 @@
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import {
+  BatchGetCommand,
   QueryCommand,
   TransactWriteCommand,
   UpdateCommand,
@@ -39,6 +40,12 @@ import {
   type Write,
 } from "./commerce-data";
 import { db, deleteItem, getItem, putItem } from "./database";
+import {
+  indexReady,
+  nextIndexBatch,
+  orderedRecordIds,
+  recordIndexWrites,
+} from "./app-record-index";
 import { readObject, writeObject } from "./objects";
 import { decodeProject, digest } from "./project";
 import { publicKey, sendPush, validSubscription } from "./push";
@@ -61,6 +68,7 @@ import {
   type PaymentSettings,
 } from "../src/studio/payments";
 import {
+  actionNoteLimit,
   cardValue,
   checkLimits,
   computeTotals,
@@ -98,6 +106,7 @@ import type {
   LinkTitles,
   PushDevice,
   RecordList,
+  RecordPage,
   ShownValue,
   SubmitResult,
   Summary,
@@ -298,6 +307,65 @@ async function getRecord(siteId: string, tableId: string, id: string) {
   const k = recordKey(siteId, tableId, id);
   return getItem<Stored & { pk: string; sk: string }>(k.pk, k.sk);
 }
+async function getRecordPage(
+  siteId: string,
+  table: AppTable,
+  query: URLSearchParams,
+): Promise<RecordPage> {
+  const rowOf = (record: Pick<AppRecord, "id" | "ref" | "status" | "createdAt"> & {
+    values?: AppRecord["values"];
+  }): RecordPage["records"][number] => ({
+    id: record.id,
+    title: String(record.values?.[table.titleField] ?? "") || record.ref || "Untitled",
+    ref: record.ref,
+    status: record.status,
+    createdAt: record.createdAt,
+  });
+  const status = query.get("status") || undefined;
+  insist(!status || statusOf(table, status), 400, "Invalid record status.");
+  const reference = query.get("reference")?.trim().toUpperCase();
+  if (reference) {
+    insist(reference.length <= 80, 400, "Invalid record reference.");
+    const k = refKey(siteId, table.id, reference);
+    const match = await getItem<{ record: string }>(k.pk, k.sk);
+    const row = match && await getRecord(siteId, table.id, match.record);
+    return {
+      records: row && (!status || row.status === status) ? [rowOf(row)] : [],
+      ready: true,
+    };
+  }
+  if (!(await indexReady(siteId, table.id))) return { records: [], ready: false };
+  const { ids, next } = await orderedRecordIds(siteId, table.id, query, status);
+  const records = new Map<string, RecordPage["records"][number]>();
+  let keys = ids.map((id) => recordKey(siteId, table.id, id));
+  for (let attempt = 0; keys.length && attempt < 4; attempt++) {
+    const response = await db.send(new BatchGetCommand({
+      RequestItems: {
+        [config.table]: {
+          Keys: keys,
+          ConsistentRead: true,
+          ProjectionExpression: "id, #status, #ref, createdAt, #values.#title",
+          ExpressionAttributeNames: {
+            "#status": "status",
+            "#ref": "ref",
+            "#values": "values",
+            "#title": table.titleField || "_",
+          },
+        },
+      },
+    }));
+    for (const row of response.Responses?.[config.table] ?? []) {
+      const record = rowOf(row as AppRecord);
+      if (!status || record.status === status) records.set(record.id, record);
+    }
+    keys = (response.UnprocessedKeys?.[config.table]?.Keys ?? []) as typeof keys;
+    if (keys.length) await new Promise((resolve) => setTimeout(resolve, 20 * 2 ** attempt));
+  }
+  insist(!keys.length, 503, "Records are busy. Try again.");
+  return { records: ids.flatMap((id) => records.get(id) ?? []), next, ready: true };
+}
+const indexWrites = (siteId: string, before?: AppRecord, after?: AppRecord): Tagged[] =>
+  recordIndexWrites(siteId, before, after).map((write) => ({ tag: "record-index", write }));
 /** Every record of a table, newest first. Bounded by MAX_RECORDS. */
 async function listRecords(siteId: string, tableId: string) {
   const rows: AppRecord[] = [];
@@ -939,6 +1007,7 @@ async function createRecord(
   try {
     await run(siteId, [
       recordPut(siteId, record),
+      ...indexWrites(siteId, undefined, record),
       countWrite(siteId, table.id, 1),
       ...refPut(siteId, record),
       ...sideWrites(siteId, table, record.id, {}, values),
@@ -1031,6 +1100,7 @@ async function deleteRecord(siteId: string, app: App, id: string) {
           },
         },
       },
+      ...indexWrites(siteId, current),
       countWrite(siteId, table.id, -1),
       ...(current.ref
         ? [
@@ -1117,8 +1187,9 @@ async function takeAction(
   const note = action.note === "none" ? "" : String(input.note ?? "").trim();
   if (action.note === "required" && !note)
     throw new FieldError(422, "Add a note explaining why.", "note");
-  if (note.length > 1000)
-    throw new FieldError(422, "Keep the note under 1,000 characters.", "note");
+  const noteLimit = actionNoteLimit(action);
+  if (note.length > noteLimit)
+    throw new FieldError(422, `Use at most ${noteLimit} characters.`, "note");
   const at = now();
   const next: AppRecord = {
     ...current,
@@ -1143,6 +1214,7 @@ async function takeAction(
   try {
     await run(siteId, [
       recordUpdate(siteId, current, next, current.status),
+      ...indexWrites(siteId, current, next),
       ...sideWrites(siteId, table, id, current.values, values),
       ...capacityWrites(siteId, table, catalog, current, next),
     ]);
@@ -1431,6 +1503,22 @@ export async function appOwnerApi(
     insist(app, 404, "This site has no app yet.");
     if (rest === "/summary" && method === "GET")
       return json(await summary(siteId, app));
+    if ((rest === "/records/page" && method === "GET") ||
+        (rest === "/records/index" && method === "POST")) {
+      const query = new URLSearchParams(request.query ?? "");
+      const table = tableOf(app, query.get("table") ?? "");
+      insist(table, 404, "Table not found.");
+      if (method === "GET") return json(await getRecordPage(siteId, table, query));
+      const batch = await nextIndexBatch(siteId, table.id);
+      try {
+        if (batch.writes.length)
+          await run(siteId, batch.writes.map((write) => ({ tag: "record-index", write })));
+      } catch (error) {
+        if (!(error instanceof Cancelled)) throw error;
+        return json({ ready: await indexReady(siteId, table.id) });
+      }
+      return json({ ready: batch.ready });
+    }
     if (rest === "/records" && method === "GET") {
       const table = tableOf(
         app,
@@ -1454,6 +1542,16 @@ export async function appOwnerApi(
       /^\/records\/([^/]+)(?:\/(delete|paid)|\/actions\/([^/]+))?$/.exec(rest);
     if (record) {
       const [, id, verb, actionId] = record;
+      if (!verb && !actionId && method === "GET") {
+        const query = new URLSearchParams(request.query ?? "");
+        const table = tableOf(app, query.get("table") ?? "");
+        insist(table, 404, "Table not found.");
+        const stored = await getRecord(siteId, table.id, id);
+        insist(stored, 404, "Record not found.");
+        const row = toRecord(stored);
+        await withTotals(app, table, [row], tableCache(siteId));
+        return json({ record: row });
+      }
       if (verb === "delete" && method === "POST")
         return json(await deleteRecord(siteId, app, id));
       if (verb === "paid" && method === "POST")
@@ -2313,6 +2411,7 @@ async function submit(
   try {
     await run(siteId, [
       recordPut(siteId, record, payment ? digest(attempt) : undefined),
+      ...indexWrites(siteId, undefined, record),
       {
         tag: "idem",
         write: {

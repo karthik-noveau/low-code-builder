@@ -509,6 +509,7 @@ export function CommercePage({ initialSiteId }: { initialSiteId: string }) {
       name: string;
       events: AuditEvent[];
     }>();
+  const storeUrl = data?.settings.siteId === siteId && data.storefrontUrl ? data.storefrontUrl : new URL(`/store?site=${siteId}`, location.origin).href;
   const loadGeneration = useRef(0);
   const refresh = useCallback(async () => {
     if (!siteId) return;
@@ -1360,7 +1361,7 @@ export function CommercePage({ initialSiteId }: { initialSiteId: string }) {
               </p>
               <a
                 className="commerce-button secondary"
-                href={`/store?site=${siteId}`}
+                href={storeUrl}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -1649,7 +1650,7 @@ export function CommercePage({ initialSiteId }: { initialSiteId: string }) {
                   {entry.status === "published" ? (
                     <a
                       className="commerce-link"
-                      href={`/store?site=${siteId}&story=${entry.slug}`}
+                      href={`${storeUrl}${storeUrl.includes("?") ? "&" : "?"}story=${encodeURIComponent(entry.slug)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -2284,7 +2285,7 @@ export function CommercePage({ initialSiteId }: { initialSiteId: string }) {
                 </a>
                 <a
                   className="commerce-button secondary"
-                  href={`/store?site=${siteId}`}
+                  href={storeUrl}
                   target="_blank"
                   rel="noreferrer"
                 >

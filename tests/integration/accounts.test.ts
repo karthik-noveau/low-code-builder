@@ -30,7 +30,7 @@ describe("local account lifecycle", () => {
       email: `missing-${randomUUID()}@local.test`,
     });
     expect(missing.data).toEqual(forgot.data);
-    const directory = path.resolve(".local/data/mail");
+    const directory = path.resolve(process.env.FORMA_DATA_DIR || ".local/data", "mail");
     const messages = await Promise.all(
       (await readdir(directory))
         .filter((file) => file.startsWith("reset-"))

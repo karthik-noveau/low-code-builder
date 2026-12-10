@@ -94,11 +94,16 @@ export interface AppAction {
   set: string[];
   /** Ask for a note; it's shown to the visitor on lookup pages (e.g. a rejection reason). */
   note: "none" | "optional" | "required";
+  /** Maximum characters in a note, after trimming whitespace. */
+  noteLimit?: number;
   limits: AppLimit[];
   tone: "primary" | "danger";
   /** Email the visitor (the table's first email field) that their record moved on. */
   tellVisitor?: boolean;
 }
+export const MAX_ACTION_NOTE_LENGTH = 1000;
+export const actionNoteLimit = (action: AppAction) =>
+  action.noteLimit ?? MAX_ACTION_NOTE_LENGTH;
 /** A figure rolled up from linked records, e.g. a customer's total reward. */
 export interface AppTotal {
   id: string;
@@ -195,6 +200,8 @@ export interface AppForm {
   since?: boolean;
   /** Words for each part of the form; anything left out uses the defaults. */
   copy?: Partial<Record<FormCopyKey, string>>;
+  /** An optional link from the first screen to another page of the same site. */
+  startLink?: { page: string; label: string };
 }
 /** Parts of a form whose words the owner can change. */
 export type FormCopyKey =
@@ -319,6 +326,7 @@ export interface AppView {
 export const VIEW_STATUS = "status";
 export const MAX_VIEWS = 12;
 export const MAX_VIEW_LIMIT = 100;
+export const MAX_INSTALL_SHORTCUTS = 4;
 export interface App {
   tables: AppTable[];
   forms: AppForm[];
@@ -328,7 +336,12 @@ export interface App {
   /** Money is shown in this currency (ISO code, e.g. INR). */
   currency: string;
   /** The published site installs to a phone's home screen. */
-  install: { enabled: boolean; name: string; shortName: string };
+  install: {
+    enabled: boolean;
+    name: string;
+    shortName: string;
+    shortcuts?: { page: string; label: string }[];
+  };
 }
 
 /** A lookup form's key meaning "the record's reference number". */
@@ -595,7 +608,11 @@ export function parseValues(
     if (field.type === "number" || field.type === "money") {
       const n = Number(text.replace(/,/g, ""));
       if (!Number.isFinite(n)) return fail(`${field.name} must be a number.`);
-      if (field.type === "money" && Math.round(n * 100) !== n * 100)
+      // 19.99 * 100 is 1998.9999999999998, so allow for float error.
+      if (
+        field.type === "money" &&
+        Math.abs(Math.round(n * 100) - n * 100) > 1e-6
+      )
         return fail(`${field.name} can have at most two decimals.`);
       if (field.type === "number" && !Number.isInteger(n))
         return fail(`${field.name} must be a whole number.`);
@@ -773,6 +790,15 @@ export function validateApp(
   )
     return false;
   if (!str(a.install.name, 60) || !str(a.install.shortName, 20)) return false;
+  const shortcuts = a.install.shortcuts;
+  if (
+    shortcuts !== undefined &&
+    (!Array.isArray(shortcuts) ||
+      shortcuts.length > MAX_INSTALL_SHORTCUTS ||
+      !shortcuts.every((link) => link && idOk(link.page) && str(link.label, 60)) ||
+      new Set(shortcuts.map((link) => link.page)).size !== shortcuts.length)
+  )
+    return false;
   const tables = new Map(a.tables.map((t) => [t.id, t]));
   for (const t of a.tables) {
     if (
@@ -835,6 +861,13 @@ export function validateApp(
       if (!action.from.every((s) => statusOf(t, s))) return false;
       if (!action.set.every((f) => fieldOf(t, f))) return false;
       if (!["none", "optional", "required"].includes(action.note)) return false;
+      if (
+        action.noteLimit !== undefined &&
+        (!Number.isInteger(action.noteLimit) ||
+          action.noteLimit < 1 ||
+          action.noteLimit > MAX_ACTION_NOTE_LENGTH)
+      )
+        return false;
       if (
         !action.limits.every((l) => fieldOf(t, l.field) && fieldOf(t, l.atMost))
       )
@@ -941,6 +974,11 @@ export function validateApp(
         if (!(FORM_COPY_KEYS as string[]).includes(k) || !str(v, 300))
           return false;
     }
+    if (
+      f.startLink !== undefined &&
+      (!f.startLink || !idOk(f.startLink.page) || !str(f.startLink.label, 120))
+    )
+      return false;
   }
   if (a.views !== undefined && !viewsValid(a.views, tables)) return false;
   const d = a.dashboard;

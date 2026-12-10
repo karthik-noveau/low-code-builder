@@ -288,7 +288,7 @@ export function renderProductPage(
       "@type": "Offer",
       price: (product.amount / 100).toFixed(2),
       priceCurrency: product.currency,
-      url: product.url,
+      url: options.siteUrl ? new URL(product.url, options.siteUrl).href : product.url,
     },
     ...(url && { url }),
   };

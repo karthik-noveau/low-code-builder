@@ -139,7 +139,7 @@ Never rename a deployed route's `id`: CloudFormation would create the new route 
 - **Checkout and refunds** work once an owner connects Stripe or Razorpay (15-minute stock holds, provider-confirmed payment, webhooks); **shopper emails** send through SES with `MAIL_FROM` (the API role may `ses:SendEmail` from the account's identities).
 - **Closed on AWS:** the sandbox payment. See [the commerce guide](commerce.md#on-aws).
 - **Also in the stack:** collaborators are found in or invited to the user pool (`USER_POOL_ID`, `cognito-idp:ListUsers`/`AdminCreateUser`), and SES bounces and complaints come back through configuration set `{stack}-mail` and an EventBridge rule to the API function.
-- **Verify on a staging deployment:** the transactions with real IAM, the per-route throttles, CORS from the editor origin, and a published site's Shop link to the editor's `/store` page.
+- **Verify on a staging deployment:** the transactions with real IAM, the per-route throttles, CORS from the merchant domain, the published Shop and account pages, and the payment-provider return to that shop.
 
 ### Branded pages
 

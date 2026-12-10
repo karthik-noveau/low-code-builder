@@ -381,6 +381,8 @@ export function CanvasOverlay({
   // header (a section right below it), just inside its top edge.
   const place = (() => {
     if (!sel) return null;
+    if (!dragging && (sel.top >= frame.height || sel.top + sel.height <= 0))
+      return null;
     const room = BAR + 2;
     const ceiling = Math.max(0, (geo?.ceiling ?? 0) - frame.top);
     const above = sel.top - ceiling >= room;
@@ -392,20 +394,29 @@ export function CanvasOverlay({
         : where === "below"
           ? sel.top + sel.height
           : Math.max(sel.top, ceiling) + 2;
-    const fits = widths.tag + widths.tools + 8 <= sel.width;
-    const right = geo?.site
+    const siteRight = geo?.site
       ? Math.min(frame.width, geo.site.left + geo.site.width - frame.left)
       : frame.width;
+    const right = Math.max(siteRight, Math.min(frame.width, widths.tools + 44));
+    const tagMaxWidth = Math.max(0, right - widths.tools - 4);
+    const tagWidth = Math.min(widths.tag, tagMaxWidth);
+    const fits = tagWidth + widths.tools + 8 <= sel.width;
     // A narrow block keeps the name and the tools side by side, moved left
     // together near the site's right edge so the tools never cover the name.
     const tagLeft = Math.max(
       0,
-      Math.min(sel.left, right - widths.tag - (fits ? 0 : widths.tools + 4)),
+      Math.min(sel.left, right - tagWidth - (fits ? 0 : widths.tools + 4)),
     );
     const toolsLeft = fits
       ? Math.min(sel.left + sel.width - widths.tools, right - widths.tools)
-      : tagLeft + widths.tag + 4;
-    return { where, top, tagLeft, toolsLeft: Math.max(0, toolsLeft) };
+      : tagLeft + tagWidth + 4;
+    return {
+      where,
+      top: Math.max(0, Math.min(top, frame.height - BAR)),
+      tagLeft,
+      tagMaxWidth,
+      toolsLeft: Math.max(0, toolsLeft),
+    };
   })();
 
   // "+" between sections: on the hovered section's top and bottom edges.
@@ -451,7 +462,7 @@ export function CanvasOverlay({
               wordsOnly={!!root && pathTo([root], node.id).some(isClassicForm)}
               style={{
                 left: Math.max(4, Math.min(t.left, frame.width - 360)),
-                top: Math.max(4, top),
+                top: Math.max(4, Math.min(top, frame.height - 36)),
               }}
             />
           );
@@ -509,6 +520,7 @@ export function CanvasOverlay({
               <button
                 type="button"
                 className="blocks-name-button"
+                style={{ maxWidth: Math.min(240, place.tagMaxWidth) }}
                 aria-haspopup="menu"
                 aria-expanded={parentsOpen}
                 aria-label={`${label(node!.id)}. Show what it sits in`}
@@ -642,7 +654,7 @@ export function CanvasOverlay({
                 onClick={() => {
                   const locked = selectionLock("duplicate");
                   if (locked) return notify(locked);
-                  duplicateSelected();
+                  if (!duplicateSelected()) return;
                   const s = useStudio.getState();
                   if (s.selected) onPick(s.selected, s.selectedBlock ?? "");
                 }}
@@ -697,6 +709,7 @@ export function CanvasOverlay({
                   const locked = selectionLock("delete");
                   if (locked) return notify(locked);
                   const name = removeSelected();
+                  if (!name) return;
                   const s = useStudio.getState();
                   if (s.selected) onPick(s.selected, s.selectedBlock ?? "");
                   notify(`${name} deleted`, undoAction);

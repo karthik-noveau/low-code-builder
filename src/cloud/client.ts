@@ -153,9 +153,13 @@ export async function signIn(
 }
 export async function signOut() {
   if (config.mode === "local") {
-    await request("/auth/logout", { method: "POST" });
-    localToken = "";
-    sessionStorage.removeItem(sessionKey);
+    // Forget the token on this device even if the server can't be reached.
+    try {
+      await request("/auth/logout", { method: "POST" });
+    } finally {
+      localToken = "";
+      sessionStorage.removeItem(sessionKey);
+    }
   } else {
     await manager?.removeUser();
     location.assign(
@@ -260,7 +264,8 @@ export async function loadDraft(id: string) {
   return {
     // Classic sections open as blocks (src/blocks/legacy.ts).
     project: upgradeProject(project),
-    version: Number(response.headers.get("x-draft-version")) };
+    version: Number(response.headers.get("x-draft-version")),
+  };
 }
 export const publish = (
   site: Site,

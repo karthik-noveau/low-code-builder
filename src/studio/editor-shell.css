@@ -1,0 +1,836 @@
+/*
+ * Editor shell: a labelled tool rail, the Layers/Pages panel, a canvas set into
+ * a rounded well, and a settings panel with a segmented tab bar. Loaded last,
+ * so every selector starts with `html body .studio.canvas-first` to settle the
+ * older sheets (studio, canvas-first, chrome, editor-admin).
+ */
+.studio.canvas-first {
+  --editor-nav-width: 336px;
+  --e-sel: #5b4bf5;
+  --e-sel-soft: rgba(91, 75, 245, 0.1);
+  --e-sel-ink: #4a3be0;
+  --e-well: #ececef;
+}
+:root[data-theme="dark"] .studio.canvas-first {
+  --e-sel: #8b7dff;
+  --e-sel-soft: rgba(139, 125, 255, 0.18);
+  --e-sel-ink: #cdc6ff;
+  --e-well: #0c0c0e;
+}
+
+/* ---------- Left: rail + panel ---------- */
+html body .studio.canvas-first .site-navigator.has-rail {
+  flex-direction: row;
+  width: var(--editor-nav-width);
+  min-width: var(--editor-nav-width);
+  padding: 0;
+}
+html body .studio.canvas-first .editor-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 68px;
+  flex: none;
+  padding: 8px 0 10px;
+  border-right: 1px solid var(--fx-border);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+html body .studio.canvas-first .editor-rail hr {
+  width: 26px;
+  margin: 5px 0;
+  border: 0;
+  border-top: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .rail-views {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html body .studio.canvas-first .rail-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 56px;
+  min-height: 0;
+  padding: 8px 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fx-muted);
+  font: 500 10.5px/1.1 var(--fx-font);
+  cursor: pointer;
+}
+html body .studio.canvas-first .rail-item svg {
+  color: var(--fx-text);
+  opacity: 0.8;
+}
+html body .studio.canvas-first .rail-item:hover {
+  background: var(--fx-hover);
+  color: var(--fx-text);
+}
+html body .studio.canvas-first .rail-item.is-active {
+  background: var(--e-sel-soft);
+  color: var(--e-sel-ink);
+}
+html body .studio.canvas-first .rail-item.is-active svg {
+  color: var(--e-sel);
+  opacity: 1;
+}
+html body .studio.canvas-first .rail-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--e-sel);
+}
+html body .studio.canvas-first .rail-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--fx-surface-2);
+  color: var(--fx-muted);
+  font: 600 9.5px/16px var(--fx-font);
+}
+html body .studio.canvas-first .rail-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--e-sel);
+  color: #fff;
+  font: 600 9.5px/16px var(--fx-font);
+  box-shadow: 0 0 0 2px var(--fx-surface);
+}
+html body .studio.canvas-first .rail-grow {
+  flex: 1;
+  min-height: 8px;
+}
+html body .studio.canvas-first .rail-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .rail-mini .icon-button {
+  width: 30px;
+  height: 30px;
+  color: var(--fx-muted);
+}
+
+html body .studio.canvas-first .navigator-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+html body .studio.canvas-first .navigator-head {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 6px;
+  flex: none;
+}
+html body .studio.canvas-first .navigator-page-picker {
+  display: flex;
+  gap: 6px;
+}
+html body .studio.canvas-first .page-dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--fx-surface-2);
+  color: var(--fx-muted);
+  cursor: pointer;
+}
+html body .studio.canvas-first .page-dropdown:hover {
+  background: var(--fx-surface-3);
+}
+html body .studio.canvas-first .page-dropdown-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+html body .studio.canvas-first .page-dropdown-text strong {
+  color: var(--fx-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html body .studio.canvas-first .page-dropdown-text small {
+  overflow: hidden;
+  color: var(--fx-faint);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html body .studio.canvas-first .page-dropdown select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+html body .studio.canvas-first .page-dropdown:focus-within {
+  box-shadow: 0 0 0 2px var(--fx-border-focus);
+}
+html body .studio.canvas-first .navigator-add {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fx-text);
+  color: var(--fx-surface);
+  cursor: pointer;
+}
+html body .studio.canvas-first .navigator-add:hover {
+  background: var(--fx-accent-hover);
+}
+html body .studio.canvas-first .navigator-head .navigator-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fx-surface);
+  box-shadow:
+    0 0 0 1px var(--fx-border),
+    0 1px 2px rgba(17, 17, 20, 0.05);
+  color: var(--fx-faint);
+}
+html body .studio.canvas-first .navigator-head .navigator-search:focus-within {
+  box-shadow: 0 0 0 1.5px var(--fx-border-focus);
+}
+html body .studio.canvas-first .navigator-head .navigator-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fx-text);
+  font-size: 13px;
+  box-shadow: none;
+  outline: none;
+}
+html body .studio.canvas-first .navigator-kbd {
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--fx-surface-2);
+  color: var(--fx-faint);
+  font: 500 11px var(--fx-font);
+  cursor: pointer;
+}
+
+html body .studio.canvas-first .navigator-panel .navigator-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+}
+html body .studio.canvas-first .navigator-panel .navigator-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin: 0;
+  padding: 10px 6px 4px 8px;
+  color: var(--fx-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .navigator-group-label
+  .action-menu-trigger,
+html body .studio.canvas-first .navigator-panel .navigator-new-page {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fx-muted);
+  text-transform: none;
+}
+html body .studio.canvas-first .navigator-panel .navigator-shared {
+  margin: 0 0 4px;
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .navigator-panel .outline-row {
+  min-height: 34px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  border-radius: 9px;
+}
+html body .studio.canvas-first .navigator-panel .outline-row:hover,
+html body .studio.canvas-first .navigator-panel .outline-row.is-hovered {
+  background: var(--fx-hover);
+}
+html body .studio.canvas-first .navigator-panel .outline-row .outline-select {
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fx-text);
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .outline-row
+  .outline-select
+  > svg:first-child {
+  box-sizing: content-box;
+  width: 13px;
+  height: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--fx-surface-2);
+  color: var(--fx-muted);
+}
+html body .studio.canvas-first .navigator-panel .outline-row.selected {
+  background: var(--e-sel-soft);
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .outline-row.selected
+  .outline-select {
+  color: var(--e-sel-ink);
+  font-weight: 600;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .outline-row.selected
+  .outline-select
+  > svg:first-child {
+  background: var(--e-sel);
+  color: #fff;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .outline-row.is-hidden
+  .outline-select
+  span {
+  color: var(--fx-faint);
+  text-decoration: line-through;
+}
+html body .studio.canvas-first .navigator-panel .page-outline {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+html body .studio.canvas-first .navigator-other-pages {
+  margin-top: 6px;
+  padding-top: 2px;
+  border-top: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .navigator-other-pages .navigator-page-select,
+html body .studio.canvas-first .navigator-pages .navigator-page-select {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--fx-text-2);
+  font-size: 13px;
+  text-align: left;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-other-pages
+  .navigator-page-select:hover {
+  background: var(--fx-hover);
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-other-pages
+  .navigator-page-select
+  strong {
+  font-weight: 500;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-other-pages
+  .navigator-page-select
+  small {
+  margin-left: auto;
+  color: var(--fx-faint);
+  font-size: 11.5px;
+}
+html body .studio.canvas-first .navigator-foot {
+  flex: none;
+  padding: 8px 10px 10px;
+}
+html body .studio.canvas-first .navigator-foot .outline-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  border: 1px dashed var(--fx-border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fx-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+html body .studio.canvas-first .navigator-foot .outline-add:hover {
+  border-color: var(--e-sel);
+  color: var(--e-sel-ink);
+  background: var(--e-sel-soft);
+}
+html body .studio.canvas-first .navigator-count-line {
+  margin: 8px 4px 0;
+  color: var(--fx-faint);
+  font-size: 11.5px;
+}
+
+/* Layers (blocks tree) inside the new panel */
+html body .studio.canvas-first .navigator-panel .layers-tools {
+  padding: 2px 6px 4px 8px;
+}
+html body .studio.canvas-first .navigator-panel .layer-row.selected,
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .layer-row:has(> .layer-select[aria-pressed="true"]) {
+  background: var(--e-sel-soft);
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .layer-select[aria-pressed="true"] {
+  color: var(--e-sel-ink);
+  font-weight: 600;
+}
+
+/* ---------- Canvas: set into a rounded well ---------- */
+@media (min-width: 900px) {
+  html body .studio.canvas-first .canvas-workspace {
+    padding: 0 8px 8px 0;
+    background: var(--fx-surface);
+  }
+  html body .studio.canvas-first .canvas-workspace > .canvas-scroll {
+    border-radius: 16px;
+    background-color: var(--e-well);
+    background-image: radial-gradient(
+      rgba(17, 17, 20, 0.08) 1px,
+      transparent 1px
+    );
+    background-size: 20px 20px;
+    box-shadow: inset 0 1px 2px rgba(17, 17, 20, 0.06);
+  }
+  html[data-theme="dark"]
+    body
+    .studio.canvas-first
+    .canvas-workspace
+    > .canvas-scroll {
+    background-image: radial-gradient(
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    );
+  }
+  html body .studio.canvas-first .studio-workspace {
+    background: var(--fx-surface);
+  }
+}
+
+/* ---------- Header: device and zoom as one control ---------- */
+html body .studio.canvas-first .header-center .device-controls {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fx-surface-2);
+}
+html body .studio.canvas-first .header-center .device-option {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
+}
+html body .studio.canvas-first .header-center .device-option.active {
+  background: var(--fx-surface);
+  color: var(--fx-text);
+  box-shadow: 0 1px 2px rgba(17, 17, 20, 0.1);
+}
+
+/* ---------- Right: settings panel ---------- */
+html body .studio.canvas-first .context-drawer .inspector-heading {
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 0;
+}
+html body .studio.canvas-first .context-drawer .inspector-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 12px 10px;
+  padding: 3px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--fx-surface-2);
+  box-shadow: inset 0 0 0 1px var(--fx-border);
+}
+html body .studio.canvas-first .context-drawer .inspector-tabs button {
+  flex: 1;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fx-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+html body .studio.canvas-first .context-drawer .inspector-tabs button::after {
+  display: none;
+}
+html
+  body
+  .studio.canvas-first
+  .context-drawer
+  .inspector-tabs
+  button:is(.selected, [aria-selected="true"]) {
+  background: var(--fx-surface);
+  color: var(--fx-text);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px rgba(17, 17, 20, 0.1),
+    0 0 0 1px rgba(17, 17, 20, 0.04);
+}
+html[data-theme="dark"]
+  body
+  .studio.canvas-first
+  .context-drawer
+  .inspector-tabs
+  button:is(.selected, [aria-selected="true"]) {
+  background: var(--fx-surface-3);
+}
+html body .studio.canvas-first .context-drawer .inspector-group {
+  padding: 14px 14px 12px;
+  border-top: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .context-drawer .inspector-group:first-child {
+  border-top: 0;
+}
+
+html body .studio.canvas-first .navigator-head .navigator-search {
+  width: auto;
+  max-width: none;
+}
+html body .studio.canvas-first .navigator-panel .navigator-group-label > span {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .layers-group:has(+ .layers-group > .navigator-group-label:first-child) {
+  margin-bottom: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--fx-border);
+}
+html
+  body
+  .studio.canvas-first
+  .site-navigator.has-rail:not(.add-flyout)
+  .navigator-head
+  .navigator-search {
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 6px 0 10px;
+  border-radius: 10px;
+}
+html
+  body
+  .studio.canvas-first
+  .site-navigator.has-rail:not(.add-flyout)
+  .navigator-head
+  .navigator-search
+  input {
+  font-size: 13px;
+}
+
+/* An empty Saved or Data count: the number stays for screen readers only. */
+html body .studio.canvas-first .rail-count.is-zero {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* Footer continues the "On every page" group in Layers, with no gap. */
+html body .studio.canvas-first .layers-group + .layers-group.is-continued {
+  margin-top: 0;
+}
+html
+  body
+  .studio.canvas-first
+  .navigator-panel
+  .layers-group:has(+ .layers-group.is-continued) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* Search results: each page's matching sections sit indented under it. */
+html body .studio.canvas-first .navigator-pages .navigator-page-group {
+  margin-bottom: 4px;
+}
+html body .studio.canvas-first .navigator-pages .page-outline {
+  margin-left: 14px;
+  padding-left: 6px;
+  border-left: 1px solid var(--fx-border);
+}
+html body .studio.canvas-first .navigator-pages .navigator-page-select strong {
+  font-weight: 600;
+  color: var(--fx-text);
+}
+
+/* The "This page" ⋯ menu: the older sheets hide row menus until a row is
+   hovered, and this one sits in a group label, not a row. */
+html body .studio.canvas-first .navigator-group-label > .action-menu-trigger,
+html body .studio.canvas-first .navigator-group-label .action-menu-trigger {
+  opacity: 1;
+}
+/* Long page names end in an ellipsis instead of pushing out the chevron. */
+html body .studio.canvas-first .page-dropdown {
+  overflow: hidden;
+}
+html body .studio.canvas-first .page-dropdown-text strong {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body .studio.canvas-first .page-dropdown-text small {
+  flex-shrink: 0;
+  max-width: 45%;
+}
+html body .studio.canvas-first .page-dropdown > svg {
+  flex: none;
+}
+/* Dark mode: the light "+" button lightens a step on hover, keeping its icon readable. */
+html[data-theme="dark"] body .studio.canvas-first .navigator-add:hover {
+  background: color-mix(in srgb, var(--fx-text) 82%, var(--fx-bg));
+}
+/* Narrower windows: the rail stays, the panel gives up some width. */
+@media (max-width: 1250px) {
+  .studio.canvas-first {
+    --editor-nav-width: 304px;
+  }
+}
+@media (min-width: 761px) {
+  .studio.canvas-first {
+    --editor-nav-inset: 0px;
+  }
+  html
+    body
+    .studio.canvas-first
+    .site-navigator.add-flyout:not(.is-alone) {
+    left: calc(var(--editor-nav-width) + var(--editor-nav-inset) + 8px);
+  }
+}
+@media (min-width: 761px) and (max-width: 899px) {
+  .studio.canvas-first {
+    --editor-nav-inset: 14px;
+  }
+}
+@media (max-width: 760px) {
+  html:has(.studio.canvas-first),
+  body:has(.studio.canvas-first),
+  #root:has(.studio.canvas-first) {
+    min-width: 0;
+  }
+  html body .studio.canvas-first .studio-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    gap: 4px 8px;
+    padding: 6px 8px;
+  }
+  html body .studio.canvas-first .studio-header .header-actions {
+    grid-area: 1 / 2;
+    gap: 4px;
+  }
+  html body .studio.canvas-first .studio-header .header-actions > .icon-button {
+    width: 30px;
+  }
+  html body .studio.canvas-first .header-center {
+    grid-area: 2 / 1 / auto / -1;
+    position: relative;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  html body .studio.canvas-first .header-center .history-actions {
+    display: flex;
+    margin: 0;
+  }
+  html body .studio.canvas-first .header-center .device-controls {
+    margin: 0;
+  }
+  html body .studio.canvas-first .header-center .device-option {
+    width: 26px;
+  }
+  html body .studio.canvas-first .header-center .stage-page-name {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  html body .studio.canvas-first .header-center .stage-page-name select {
+    min-width: 58px;
+    max-width: 76px;
+    margin-right: 0;
+    text-overflow: ellipsis;
+  }
+  html body .studio.canvas-first .header-center .zoom-control {
+    display: flex;
+    min-width: 0;
+  }
+  html body .studio.canvas-first .header-center .zoom-select {
+    width: 54px;
+    min-width: 0;
+  }
+  html body .studio.canvas-first .header-center .preview-as {
+    position: static;
+  }
+  html body .studio.canvas-first .header-center .preview-as-panel {
+    top: calc(100% + 4px);
+    right: 0;
+    width: min(320px, 100%);
+    max-height: 60dvh;
+    overflow-y: auto;
+  }
+  html body .studio.canvas-first .site-navigator.has-rail {
+    width: min(320px, calc(100vw - 16px));
+    min-width: 0;
+  }
+  html body .studio.canvas-first .site-navigator.add-flyout {
+    left: 8px;
+    right: 8px;
+    border-radius: 12px;
+  }
+  html body .studio.canvas-first:has(.add-flyout)
+    :is(.site-navigator.has-rail, .blocks-overlay) {
+    visibility: hidden;
+  }
+}
+@media (max-width: 360px) {
+  html body .studio.canvas-first .header-center {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  html body .studio.canvas-first .header-center .stage-page-name > svg:first-child {
+    display: none;
+  }
+  html body .studio.canvas-first .header-center .stage-page-name select {
+    max-width: 60px;
+  }
+}
+/* Footer: Add section, and Add block beside it in Layers. */
+html body .studio.canvas-first .navigator-foot-actions {
+  display: flex;
+  gap: 6px;
+}
+html body .studio.canvas-first .navigator-foot-actions .outline-add {
+  flex: 1;
+  min-width: 0;
+}
+html body .studio.canvas-first .navigator-other-pages .outline-empty {
+  padding: 6px 8px;
+  color: var(--fx-faint);
+  font-size: 12px;
+}
+/* Other pages' ⋯ menus show on hover or focus, like section rows. */
+html body .studio.canvas-first .navigator-other-pages .navigator-page-row {
+  display: flex;
+  align-items: center;
+}
+html body .studio.canvas-first .navigator-other-pages .navigator-page-select {
+  flex: 1;
+  min-width: 0;
+}
+/* Footer buttons stay on one line when the panel is narrower. */
+html body .studio.canvas-first .navigator-foot .outline-add {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body .studio.canvas-first .navigator-foot-actions .outline-add {
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+/* With the site map hidden (or in Preview) the well keeps a gap on the left
+   too, so its rounded corner isn't cut by the window edge. */
+@media (min-width: 900px) {
+  html
+    body
+    .studio.canvas-first:is(.map-closed, .is-preview)
+    .canvas-workspace {
+    padding-left: 8px;
+  }
+}

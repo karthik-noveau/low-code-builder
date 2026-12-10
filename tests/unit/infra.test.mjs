@@ -89,6 +89,10 @@ describe("cost and deployment invariants", () => {
     for (const file of [
       "app.js",
       "logic.js",
+      "_store/shop.js",
+      "_store/shop.css",
+      "_store/account.html",
+      "_store/shop.html",
       "sw.js",
       "manifest.webmanifest",
       "icon.svg",

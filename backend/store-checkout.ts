@@ -134,6 +134,7 @@ export async function startPaidCheckout(
   receipt: string,
   checkoutKey: string,
   storeName: string,
+  returnUrl: string,
 ) {
   const until = minutesFromNow(HOLD_MINUTES);
   const held: PrivateOrder = {
@@ -164,7 +165,7 @@ export async function startPaidCheckout(
       description: `Order ${ref(held.id)} · ${storeName}`.slice(0, 120),
       name: held.address.name,
       email: held.email,
-      returnUrl: `${config.editorOrigin}/store?site=${siteId}&order=${held.id}`,
+      returnUrl,
       // Stripe keeps a checkout open 30 minutes at least, Razorpay 15; the
       // hold's end cancels it either way.
       expiresAt: Math.floor(

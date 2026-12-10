@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useInlineActivation } from "./inlineActivation";
 
 export type TextField = "title" | "body" | "eyebrow" | "buttonLabel";
 export type TextEditTarget = {
@@ -45,6 +46,7 @@ export function InlineText({
   render?: (value: string) => ReactNode;
 }) {
   const element = useRef<HTMLElement | null>(null);
+  const activation = useInlineActivation(onActivate);
   const original = useRef(value);
   const cancelled = useRef(false);
   const pointerRange = useRef<Range | null>(null);
@@ -71,16 +73,22 @@ export function InlineText({
   if (!enabled) return <Tag className={className}>{value}</Tag>;
   const key = (e: KeyboardEvent<HTMLElement>) => {
     if (!editing && (e.key === "Enter" || e.key === "F2")) {
+      activation.cancel();
       e.preventDefault();
       e.stopPropagation();
       onStartEdit?.();
-    } else if (editing && e.key === "Escape") {
+    } else if (editing && e.key === "Cancel") {
       e.preventDefault();
       e.stopPropagation();
       cancelled.current = true;
       e.currentTarget.textContent = original.current;
       e.currentTarget.blur();
-    } else if (editing && (e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    } else if (
+      editing &&
+      (e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key === "Enter"))
+    ) {
+      // Escape keeps what was typed, like leaving a text box.
+      e.stopPropagation();
       e.preventDefault();
       e.currentTarget.blur();
     }
@@ -99,7 +107,7 @@ export function InlineText({
       aria-label={label}
       aria-description={
         editing
-          ? "Escape cancels. Command or Control Enter saves."
+          ? "Escape or Command/Control Enter saves."
           : "Click for settings. Double-click or press Enter to edit text."
       }
       aria-multiline={editing || undefined}
@@ -109,11 +117,12 @@ export function InlineText({
         e.stopPropagation();
         if (!editing) {
           e.preventDefault();
-          onActivate?.();
+          activation.activate(e.detail);
         }
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
+        activation.cancel();
         if (!editing) {
           e.preventDefault();
           const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
@@ -143,10 +152,15 @@ export function InlineText({
       }}
       onKeyDown={key}
       onBlur={(e) => {
+        activation.cancel();
         if (!editing) return;
         if (!cancelled.current) {
-          const text =
-            e.currentTarget.innerText ?? e.currentTarget.textContent ?? "";
+          // Spaces typed at the very start or end are never meant to stay.
+          const text = (
+            e.currentTarget.innerText ??
+            e.currentTarget.textContent ??
+            ""
+          ).replace(/^[ \t\u00a0]+|[ \t\u00a0]+$/g, "");
           if (text !== original.current) onCommit(text);
         }
         onFinishEdit?.();

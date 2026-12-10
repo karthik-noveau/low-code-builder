@@ -53,6 +53,7 @@ lookupForm.since = true;
 // A form that exists in the app but isn't placed on any page.
 app.forms.push({ ...lookupForm, id: "unplaced", name: "Unplaced" });
 const [approve, reject] = purchases.actions;
+reject.noteLimit = 300;
 project.pages[0].sections.push(
   createSection("app", { appForm: submitForm.id }),
   createSection("app", { appForm: lookupForm.id }),
@@ -529,6 +530,12 @@ describe("business apps", { concurrent: false }, () => {
     });
     expect(silent.response.status).toBe(422);
     expect(silent.data.field).toBe("note");
+    const tooLong = await call(path, "POST", {
+      note: "x".repeat(301),
+      revision: record.revision,
+    });
+    expect(tooLong.response.status).toBe(422);
+    expect(tooLong.data.field).toBe("note");
     const rejected = await call(path, "POST", {
       note: "Bill missing",
       revision: record.revision,
@@ -750,6 +757,58 @@ describe("business apps", { concurrent: false }, () => {
       limited =
         (await find(lookupForm.id, "9000000099")).response.status === 429;
     expect(limited).toBe(true);
+  });
+  it("browses indexed records by date, status and exact reference with scoped cursors", async () => {
+    const base = `/sites/${id}/app/records`;
+    const page = `${base}/page?table=${purchases.id}`;
+    expect((await call(page, "GET", undefined, otherToken)).response.status).toBe(404);
+    expect((await call(page)).data).toEqual({ records: [], ready: false });
+    expect(
+      (await call(`${base}/index?table=${purchases.id}`, "POST", {})).data,
+    ).toEqual({ ready: true });
+    const first = await call(`${page}&limit=1`);
+    expect(first.data.records).toHaveLength(1);
+    expect(first.data.next).toBeTruthy();
+    const cursor = encodeURIComponent(first.data.next);
+    const second = await call(`${page}&limit=1&cursor=${cursor}`);
+    expect(second.data.records).toHaveLength(1);
+    expect(second.data.records[0].id).not.toBe(first.data.records[0].id);
+    expect((await call(`${page}&order=oldest&cursor=${cursor}`)).response.status).toBe(400);
+    expect((await call(`${page}&status=approved&cursor=${cursor}`)).response.status).toBe(400);
+    const approved = (await call(`${page}&status=approved`)).data.records;
+    expect(approved.length).toBeGreaterThan(0);
+    expect(approved.every((item: { status: string }) => item.status === "approved")).toBe(true);
+    const exact = (await call(`${page}&reference=${approved[0].ref.toLowerCase()}`)).data;
+    expect(exact.records).toEqual([approved[0]]);
+    expect(exact.records[0]).not.toHaveProperty("history");
+
+    const added = await call(base, "POST", {
+      table: purchases.id,
+      values: { [CUSTOMER]: asha, [AMOUNT]: 30, [BOUGHT]: "Index lifecycle" },
+    });
+    expect(added.response.status).toBe(201);
+    const record = added.data.record;
+    const detail = `${base}/${record.id}?table=${purchases.id}`;
+    expect((await call(detail)).data).toEqual({ record: { ...record, totals: {} } });
+    expect((await call(detail, "GET", undefined, otherToken)).response.status).toBe(404);
+    expect((await call(`${base}/${record.id}?table=${customers.id}`)).response.status).toBe(404);
+    const withStatus = async (status: string) =>
+      (await call(`${page}&status=${status}`)).data.records.map((r: { id: string }) => r.id);
+    expect(await withStatus("pending")).toContain(record.id);
+    expect((await call(`${base}/${record.id}/actions/${approve.id}`, "POST", {
+      values: { [REWARD]: 3 },
+      revision: record.revision,
+    })).response.status).toBe(200);
+    expect(await withStatus("pending")).not.toContain(record.id);
+    expect(await withStatus("approved")).toContain(record.id);
+    expect((await call(detail)).data.record).toMatchObject({
+      status: "approved",
+      history: expect.arrayContaining([expect.objectContaining({ action: approve.name })]),
+    });
+    expect((await call(`${base}/${record.id}/delete`, "POST")).response.status).toBe(200);
+    expect((await call(detail)).response.status).toBe(404);
+    expect(await withStatus("approved")).not.toContain(record.id);
+    expect((await call(`${page}&reference=${record.ref}`)).data.records).toEqual([]);
   });
   it("closes every form once unpublished", async () => {
     const { data } = await call(`/sites/${id}`);

@@ -1,5 +1,6 @@
 import { initializeCloud, request, ApiError } from "../cloud/client";
 import type { CommerceOverview } from "./types";
+import { publishedStore } from "./published-store";
 
 export const commerceRequest = <T>(
   siteId: string,
@@ -20,10 +21,13 @@ export async function storeRequest<T>(
   path = "",
   input?: unknown,
 ): Promise<T> {
-  const { config } = await initializeCloud();
-  if (!config.apiUrl) throw new Error("The store service is unavailable.");
+  const standalone = publishedStore();
+  const endpoint = standalone?.siteId === siteId
+    ? standalone.api
+    : (await initializeCloud()).config.apiUrl;
+  if (!endpoint) throw new Error("The store service is unavailable.");
   const response = await fetch(
-    `${config.apiUrl}/store/${siteId}${path ? `/${path}` : ""}`,
+    `${endpoint}/store/${siteId}${path ? `/${path}` : ""}`,
     {
       method: input === undefined ? "GET" : "POST",
       headers:

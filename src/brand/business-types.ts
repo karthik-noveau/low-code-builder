@@ -50,3 +50,7 @@ export const BUSINESS_TYPES: { id: TemplateId; label: string; hint: string }[] =
       hint: "Your work, enquiries and quotes.",
     },
   ];
+
+/** Brand-site photos for each kind of business (the templates keep their own). */
+export const businessPhoto = (id: TemplateId) => `/images/home/${id}.jpg`;
+export const businessThumb = (id: TemplateId) => `/images/home/thumb/${id}.jpg`;

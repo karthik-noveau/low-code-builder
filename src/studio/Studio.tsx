@@ -66,6 +66,7 @@ import {
   undoAction,
 } from "../blocks/editor/actions";
 import { ShortcutSheet } from "../blocks/editor/ShortcutSheet";
+import { richEditing } from "../blocks/editor/richDom";
 import { FirstRun } from "../blocks/editor/FirstRun";
 import { PreviewAsControl } from "../blocks/editor/PreviewAs";
 import { pageHasStates } from "../blocks/logic/project";
@@ -75,6 +76,8 @@ import { findNode } from "../blocks/model";
 import { BLOCKS } from "../blocks/registry";
 import { PRESETS } from "../blocks/presets";
 import "../blocks/editor/editor.css";
+// Loaded last: the editor shell (tool rail, panels, canvas well).
+import "./editor-shell.css";
 
 const unreadableSave = () => {
   try {
@@ -232,6 +235,17 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
     // A notification with a button (e.g. Undo) stays a little longer to reach it.
     timer.current = setTimeout(() => setToast(null), action ? 8000 : 4000);
   }, []);
+  // Once Undo runs, a notice that still says "Use Undo to restore it" is stale.
+  useEffect(
+    () =>
+      useStudio.subscribe((next, prev) => {
+        if (next.future.length <= prev.future.length) return;
+        setToast((t) =>
+          t && (t.action || /\bundo\b/i.test(t.text)) ? null : t,
+        );
+      }),
+    [],
+  );
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -352,11 +366,16 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
     if (!active) return;
     if (cancel)
       active.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        // "Cancel" throws the typing away; Escape keeps it.
+        new KeyboardEvent("keydown", { key: "Cancel", bubbles: true }),
       );
+    else if (richEditing.current?.element === active)
+      richEditing.current.finish();
     else active.blur();
   };
   const navigate = (id: string, keepNavigator = false) => {
+    setItemView(null);
+    setAdding(false);
     setHovered(null);
     setSelectedField(null);
     store.goToPage(id);
@@ -373,14 +392,25 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
+      if (preview) {
+        if (!dialog && e.key === "Escape" && !e.defaultPrevented) {
+          setItemView(null);
+          setPreview(false);
+        }
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setDialog((d) => (d === "commands" ? null : "commands"));
         return;
       }
+      // A dropdown has no undo of its own, so Cmd+Z still undoes the page.
+      const undoKey =
+        (e.metaKey || e.ctrlKey) && ["z", "y"].includes(e.key.toLowerCase());
       if (
         dialog ||
-        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        (target.tagName === "SELECT" && !undoKey) ||
+        ["INPUT", "TEXTAREA"].includes(target.tagName) ||
         target.isContentEditable
       )
         return;
@@ -402,6 +432,10 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
               ? "Changes save to your workspace automatically"
               : "All changes are saved in this browser"),
         );
+      }
+      if (e.key === "Escape" && adding) {
+        setAdding(false);
+        return;
       }
       if (e.key === "Escape" && selectParent()) return;
       if (e.key === "Escape") {
@@ -454,10 +488,16 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
         const locked = selectionLock("delete");
         if (locked) return notify(locked);
         const name = removeSelected();
-        notify(`${name} deleted`, undoAction);
-      } else if (e.key === "Tab" && !mod && !e.altKey) {
-        e.preventDefault();
-        if (selectSibling(e.shiftKey ? -1 : 1)) reveal();
+        if (name) notify(`${name} deleted`, undoAction);
+      } else if (
+        !mod &&
+        !e.altKey &&
+        (e.key === "ArrowLeft" || e.key === "ArrowRight")
+      ) {
+        if (selectSibling(e.key === "ArrowLeft" ? -1 : 1)) {
+          e.preventDefault();
+          reveal();
+        }
       } else if (e.key === "Enter" && !mod && target === document.body) {
         const sel = blockSelection();
         if (sel.node && BLOCKS[sel.node.type].inline && sel.node !== sel.root) {
@@ -475,8 +515,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
         e.preventDefault();
         const locked = selectionLock("duplicate");
         if (locked) return notify(locked);
-        duplicateSelected();
-        notify("Duplicated", undoAction);
+        if (duplicateSelected()) notify("Duplicated", undoAction);
       } else if (mod && e.key.toLowerCase() === "c") {
         if (copySelected())
           notify("Copied. Select where it should go, then paste.");
@@ -504,7 +543,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
       window.removeEventListener("keydown", key);
       window.removeEventListener("beforeunload", finishTextEdit);
     };
-  }, [dialog, notify]);
+  }, [adding, dialog, notify, preview]);
   const applyImage = (url: string) => {
     if (!safeImage(url)) {
       notify("Use an HTTPS image URL or choose an image from your library.");
@@ -605,6 +644,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
   };
   const openUtility = (next: Panel) => {
     setPreview(false);
+    setAdding(false);
     setPanel(next);
     setInspectorOpen(false);
     if (window.innerWidth <= 760) setNavigatorOpen(false);
@@ -890,24 +930,27 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                 />
               </div>
             )}
-            <div className="stage-page-name">
-              <Icon
-                name={page.id === project.pages[0].id ? "home" : "pages"}
-                size={15}
-              />
-              <select
-                aria-label="Current page"
-                value={page.id}
-                onChange={(e) => navigate(e.target.value)}
-              >
-                {project.pages.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="down" size={12} />
-            </div>
+            {/* The site map has its own page menu; without it, switch here. */}
+            {(preview || !navigatorOpen) && (
+              <div className="stage-page-name">
+                <Icon
+                  name={page.id === project.pages[0].id ? "home" : "pages"}
+                  size={15}
+                />
+                <select
+                  aria-label="Current page"
+                  value={page.id}
+                  onChange={(e) => navigate(e.target.value)}
+                >
+                  {project.pages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="down" size={12} />
+              </div>
+            )}
             <div className="device-controls" aria-label="Preview device">
               {(["desktop", "tablet", "mobile"] as const).map((d) => (
                 <button
@@ -940,8 +983,6 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
             )}
           </div>
         )}
-        {/* Holds the middle column while typing, so the actions stay right. */}
-        {editingText && <div aria-hidden="true" />}
         <div className="header-actions">
           <span
             className={`save-indicator ${store.saveError || store.cloud?.failed ? "error" : ""}`}
@@ -967,11 +1008,13 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                     : "Saved"}
             </span>
           </span>
-          <IconButton
-            icon="search"
-            label="Find anything, do anything"
-            onClick={() => setDialog("commands")}
-          />
+          {!preview && (
+            <IconButton
+              icon="search"
+              label="Find anything, do anything"
+              onClick={() => setDialog("commands")}
+            />
+          )}
           <IconButton
             icon="export"
             label="Export site"
@@ -983,6 +1026,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
             aria-label={preview ? "Back to editor" : "Preview"}
             onClick={() => {
               setItemView(null);
+              setAdding(false);
               setPreview(!preview);
             }}
           >
@@ -1013,7 +1057,10 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
               focusSection(id);
               notify(`${name} added`);
             }}
-            onBlock={selectNode}
+            onBlock={(section, node) => {
+              if (window.innerWidth <= 760) setAdding(false);
+              selectNode(section, node);
+            }}
             onBrowseSaved={openSavedSections}
             notify={notify}
           />
@@ -1021,7 +1068,10 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
         {!preview && navigatorOpen && (
           <Navigator
             view={leftView}
-            onView={setLeftView}
+            onView={(v) => {
+              setLeftView(v);
+              if (panel !== "sections") setPanel("sections");
+            }}
             layers={
               <Layers
                 onSelectSection={focusSection}
@@ -1065,6 +1115,13 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
             onReview={() => setDialog("review")}
             issueCount={reviewItems.length}
             onClose={() => setNavigatorOpen(false)}
+            onSettings={() => openUtility("settings")}
+            onCommands={() => setDialog("commands")}
+            activeTool={
+              panel === "theme" || panel === "assets" || panel === "settings"
+                ? panel
+                : null
+            }
           />
         )}
         <main className="canvas-workspace">
@@ -1084,7 +1141,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                           ? "button text"
                           : "eyebrow"}
                 </strong>
-                <span>Esc to cancel</span>
+                <span>Esc to save</span>
               </div>
               <div className="text-edit-actions">
                 <button
@@ -1122,7 +1179,15 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                 <IconButton
                   icon="plus"
                   label="Add section"
-                  onClick={() => openLibrary(store.selected ?? undefined)}
+                  onClick={() =>
+                    openLibrary(
+                      sectionAfter(
+                        project,
+                        page.id,
+                        findSection(project, store.selected),
+                      ),
+                    )
+                  }
                 />
               </div>
             )
@@ -1138,7 +1203,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
             className="canvas-scroll"
             ref={canvasScroll}
             onClick={(e) => {
-              if (e.target === e.currentTarget) {
+              if (!preview && e.target === e.currentTarget) {
                 store.select(null);
                 setInspectorOpen(false);
                 setPanel("sections");
@@ -1175,10 +1240,7 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                 onStartEdit={startTextEdit}
                 onFinishEdit={() => setEditingText(null)}
                 onDraft={setDraftText}
-                onNavigate={(id) => {
-                  setItemView(null);
-                  navigate(id);
-                }}
+                onNavigate={navigate}
                 onOpenItem={(collection, item) => {
                   setItemView({ collection, item });
                   canvasScroll.current?.scrollTo({ top: 0 });
@@ -1213,13 +1275,12 @@ export function Studio({ initialSiteId }: { initialSiteId?: string } = {}) {
                     }}
                   />
                 }
-                onEdit={store.updateSection}
+                onEdit={(id, values) => store.updateSection(id, values, false)}
                 onEditNode={(section, node, key, value) =>
                   store.updateNode(
                     section,
                     node,
                     (n) => ({ ...n, props: { ...n.props, [key]: value } }),
-                    `prop:${node}:${key}`,
                   )
                 }
                 preview={preview}

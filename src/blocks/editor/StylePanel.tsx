@@ -355,6 +355,8 @@ export function StylePanel({
                 onChange={(d) => write({ direction: d })}
                 withText
               />,
+              // Two labelled options need the full width, like Content width.
+              true,
             )}
           {!isGrid &&
             !isRepeat &&

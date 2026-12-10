@@ -169,7 +169,7 @@ export function CloudWorkspace({
         generation.current++;
         lastSaved.current = "fresh" in draft ? "" : incoming;
         paused.current = false;
-        useStudio.getState().importProject(draft.project);
+        useStudio.getState().openProject(draft.project);
         bind(latest);
         setSync("Saved to workspace");
       } catch (error) {
@@ -340,7 +340,7 @@ export function CloudWorkspace({
       generation.current++;
       lastSaved.current = JSON.stringify(draft.project);
       paused.current = false;
-      useStudio.getState().importProject(draft.project);
+      useStudio.getState().openProject(draft.project);
       bind(latest);
       setPendingOpen(undefined);
       setSync(

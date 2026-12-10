@@ -24,6 +24,7 @@ import { InlineText } from "../../studio/InlineText";
 import {
   ErrorLine,
   FlowResult,
+  FormStartLink,
   IdentityCard,
   IdentifyScreens,
   ItemChoice,
@@ -462,6 +463,7 @@ function FormRoot({
         <>
           <Nodes nodes={rest} ctx={inner("lookup")} />
           {errorLine(rest)}
+          <FormStartLink link={scope.links.start} />
         </>,
         { form: true },
       ),
@@ -522,6 +524,7 @@ function FormRoot({
               <>
                 <Nodes nodes={c.children ?? []} ctx={inner("identify")} />
                 {errorLine(c.children ?? [])}
+                <FormStartLink link={scope.links.start} />
                 {live && <Offline form={form} />}
               </>,
               { form: true, label },
@@ -566,11 +569,13 @@ function FormRoot({
                     hidden={(live && i > 0) || undefined}
                   >
                     <Nodes nodes={pg.children ?? []} ctx={inner("questions")} />
+                    {!who && i === 0 && <FormStartLink link={scope.links.start} />}
                   </div>
                 ),
               )}
               {honeypot}
               {errorLine(pages.flatMap((pg) => pg.children ?? []))}
+              {!who && implicit && <FormStartLink link={scope.links.start} />}
             </>
           );
           parts.push(

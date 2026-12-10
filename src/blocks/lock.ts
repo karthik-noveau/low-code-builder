@@ -33,6 +33,10 @@ export function pinnedBy(root: Node, id: string): Node | undefined {
 /** Every refusal says this, so notifications can show a lock for them. */
 export const LOCK_HINT = "Unlock it in Layers";
 
+function lockedIn(nodes: Node[]) {
+  for (const node of walk(nodes)) if (node.locked) return node;
+}
+
 export function lockNotice(
   root: Node,
   id: string,
@@ -40,6 +44,7 @@ export function lockNotice(
   section = "This section",
 ): string | null {
   const node = findNode([root], id);
+  if (!node) return null;
   const parent = locate([root], id)?.parent;
   const by =
     doing === "duplicate"
@@ -47,7 +52,12 @@ export function lockNotice(
         ? parent
         : undefined
       : pinnedBy(root, id);
-  if (!by) return null;
+  if (!by) {
+    const locked = doing === "delete" ? lockedIn(node.children ?? []) : undefined;
+    return locked
+      ? `${nodeLabel(locked)} is locked. Unlock it in Layers to delete its container.`
+      : null;
+  }
   if (by.id === id) return `Locked. Unlock it in Layers to ${doing} it.`;
   const name = by === root ? section : nodeLabel(by);
   return doing === "duplicate"
@@ -70,7 +80,7 @@ export function childrenLock(
   if (!node) return null;
   if (node.locked)
     return `${node === root ? `${section} is locked.` : "Locked."} Unlock it in Layers to add or remove what’s inside.`;
-  const locked = removing.find((c) => c.locked);
+  const locked = lockedIn(removing);
   return locked
     ? `${nodeLabel(locked)} is locked. Unlock it in Layers to remove it.`
     : null;

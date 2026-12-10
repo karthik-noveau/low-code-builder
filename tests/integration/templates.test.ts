@@ -4,10 +4,11 @@
  * finds the result, and the owner can take the first step. Values are made up
  * from the field types, so a template whose forms can't be filled fails here.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { createProject } from "../../src/studio/templates";
+import { buildBriefDraft, reviewSiteBrief } from "../../src/brand/site-brief";
 import { TEMPLATE_IDS, type Project } from "../../src/studio/model";
 import { parseAmount } from "../../src/studio/payments";
 import {
@@ -101,6 +102,12 @@ async function publish(project: Project) {
   const created = await call("/sites", "POST", { name: project.name });
   expect(created.response.status, JSON.stringify(created.data)).toBe(201);
   const id = created.data.site.id as string;
+  onTestFinished(async () => {
+    const removed = await call(`/sites/${id}/delete`, "POST", {
+      confirmation: `DELETE ${project.name}`,
+    });
+    expect(removed.response.status).toBe(200);
+  });
   const saved = await fetch(`${base}/sites/${id}/draft`, {
     method: "PUT",
     headers: {
@@ -151,6 +158,29 @@ beforeAll(async () => {
 const withApps = TEMPLATE_IDS.filter((id) => createProject(id).app);
 
 describe("business templates work end to end", { concurrent: false }, () => {
+  it("saves, reopens and publishes a brief-generated page through the local workspace", async () => {
+    const brief = reviewSiteBrief(
+      "An appointment site for our clinic\nPages: Visitor guide\nAccent: #248\nRoute invoices to our private billing system.",
+    );
+    const draft = buildBriefDraft(brief, brief.suggestedTemplate, "Elm Clinic");
+    expect(draft.issues).toEqual([]);
+    const project = draft.project!;
+    const id = await publish(project);
+    const saved = await call(`/sites/${id}/draft`);
+    expect(saved.data).toEqual(project);
+
+    const url = `${sites}/sites/${id}/`;
+    const home = await fetch(url + "index.html");
+    expect(home.ok).toBe(true);
+    expect(await home.text()).toContain("visitor-guide.html");
+    const guide = await fetch(url + "visitor-guide.html");
+    expect(guide.ok).toBe(true);
+    const html = await guide.text();
+    expect(html).toMatch(/<h1[^>]*>Visitor guide<\/h1>/);
+    expect(html).toContain("#224488");
+    expect(html).not.toContain("private billing system");
+  });
+
   it("has an app in every business template", () => {
     expect(withApps.length).toBeGreaterThanOrEqual(9);
   });

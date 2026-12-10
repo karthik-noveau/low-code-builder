@@ -32,6 +32,10 @@ export interface Market {
   taxBasisPoints: number;
 }
 export interface StoreSettings {
+  headline?: string;
+  introduction?: string;
+  catalogColumns?: "auto" | 2 | 3 | 4;
+  catalogImageShape?: "portrait" | "square" | "landscape";
   linkFromWebsite?: boolean;
   useCatalogOnWebsite?: boolean;
   siteId: string;
@@ -193,13 +197,16 @@ export interface Customer {
   updatedAt: string;
   phone?: string;
   /** What a migration brought over, already counted in `orders` and `spent`. */
-  imported?: {
-    from: MigrationSource;
-    orders: number;
-    spent: number;
-    currency: string;
-    at: string;
-  };
+  imported?: CustomerImport;
+  /** Every source's latest import, so importing one again replaces it. */
+  imports?: Partial<Record<MigrationSource, CustomerImport>>;
+}
+export interface CustomerImport {
+  from: MigrationSource;
+  orders: number;
+  spent: number;
+  currency: string;
+  at: string;
 }
 export type MigrationSource = "shopify" | "wix" | "csv";
 export interface Submission {
@@ -254,6 +261,7 @@ export interface Integration {
   enabled: boolean;
 }
 export interface CommerceOverview {
+  storefrontUrl?: string;
   settings: StoreSettings;
   products: Product[];
   orders: Order[];

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -312,6 +313,30 @@ describe("editor workflows", () => {
 });
 
 describe("canvas-first workflow", () => {
+  it("keeps the inspector clear of a double-click and opens it after a single click", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("innerWidth", 390);
+    try {
+      const { container } = render(<Studio />);
+      const label = "Edit Image banner heading";
+      const heading = screen.getByRole("button", { name: label });
+      fireEvent.click(heading, { detail: 1 });
+      expect(container.querySelector(".context-drawer")).toBeNull();
+      fireEvent.click(heading, { detail: 2 });
+      fireEvent.doubleClick(heading, { detail: 2 });
+      act(() => vi.advanceTimersByTime(500));
+      const editor = screen.getByRole("textbox", { name: label });
+      expect(container.querySelector(".context-drawer")).toBeNull();
+      fireEvent.blur(editor);
+      fireEvent.click(screen.getByRole("button", { name: label }), { detail: 1 });
+      act(() => vi.advanceTimersByTime(500));
+      expect(
+        screen.getByRole("button", { name: "Edit heading on canvas" }),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("selects sections with one click and preserves text when changing layout", () => {
     render(<Studio />);
     expect(screen.queryByLabelText("Heading")).toBeNull();
@@ -452,7 +477,23 @@ describe("canvas-first workflow", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "Site styles" })).toBeTruthy();
   });
-  it("cancels inline edits with Escape without creating a history entry", () => {
+  it("keeps inline edits on Escape, trimmed, as one history entry", () => {
+    render(<Studio />);
+    fireEvent.doubleClick(
+      screen.getByRole("button", { name: "Edit Image banner heading" }),
+    );
+    const heading = screen.getByRole("textbox", {
+      name: "Edit Image banner heading",
+    });
+    heading.textContent = "  Keep these words ";
+    fireEvent.keyDown(heading, { key: "Escape" });
+    fireEvent.blur(heading);
+    expect(useStudio.getState().project.pages[0].sections[0].title).toBe(
+      "Keep these words",
+    );
+    expect(useStudio.getState().past).toHaveLength(1);
+  });
+  it("throws inline edits away with Cancel without a history entry", () => {
     render(<Studio />);
     fireEvent.doubleClick(
       screen.getByRole("button", { name: "Edit Image banner heading" }),
@@ -461,10 +502,23 @@ describe("canvas-first workflow", () => {
       name: "Edit Image banner heading",
     });
     heading.textContent = "Discard these words";
-    fireEvent.keyDown(heading, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.blur(heading);
     expect(heading.textContent).toBe("Good things\ntake root.");
     expect(useStudio.getState().past).toHaveLength(0);
+  });
+  it("undoes two completed edits of the same canvas field separately", () => {
+    render(<Studio />);
+    const label = "Edit Image banner heading";
+    for (const value of ["First edit", "Second edit"]) {
+      fireEvent.doubleClick(screen.getByRole("button", { name: label }));
+      const heading = screen.getByRole("textbox", { name: label });
+      heading.textContent = value;
+      fireEvent.blur(heading);
+    }
+    expect(useStudio.getState().past).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Undo (⌘Z)" }));
+    expect(useStudio.getState().project.pages[0].sections[0].title).toBe("First edit");
   });
   it("removes review issues as real content is corrected and ignores hidden sections", () => {
     const project = classicProject();
@@ -612,11 +666,9 @@ describe("page and section workflows", () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate page" }));
     expect(useStudio.getState().project.pages).toHaveLength(5);
-    expect(
-      screen
-        .getByRole("button", { name: "Home copy" })
-        .getAttribute("aria-current"),
-    ).toBe("page");
+    // The copy opens: the page menu at the top of the panel shows it.
+    const current = screen.getByLabelText("Current page") as HTMLSelectElement;
+    expect(current.selectedOptions[0].textContent).toBe("Home copy");
   });
   it("saves a section from its actions and reuses it from the library", () => {
     render(<Studio />);

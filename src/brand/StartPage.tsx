@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import * as cloud from "../cloud/client";
 import { Brand, Arrow } from "./Brand";
 import { useSession } from "./useSession";
-import { BRAND_SITE } from "./navigation";
 import "./start.css";
 
 const slots = ["10:00", "11:00", "12:30", "14:00", "15:30", "17:00"];
@@ -239,7 +238,7 @@ export function StartFrame({
   return (
     <div className="brand-app start-page">
       <header className="start-top">
-        <a href={BRAND_SITE} aria-label="Skynoveau home">
+        <a href="/" aria-label="Skynoveau Builder home">
           <Brand />
         </a>
         <span>{ask}</span>

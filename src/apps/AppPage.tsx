@@ -34,6 +34,7 @@ import {
 } from "./app-helpers";
 import { AppDashboard } from "./AppDashboard";
 import { AppRecords } from "./AppRecords";
+import { RecordBrowser } from "./RecordBrowser";
 import { RecordDrawer } from "./RecordDrawer";
 import { RecordForm } from "./RecordForm";
 import { PushSettings } from "./PushSettings";
@@ -54,14 +55,16 @@ function readUrl() {
       q.get("table") ||
       (q.get("section") === NOTIFICATIONS ? NOTIFICATIONS : DASHBOARD),
     record: q.get("record") || "",
+    browse: q.get("view") === "browse" && !!q.get("table"),
   };
 }
-function appHref(siteId: string, section: string, record = "") {
+function appHref(siteId: string, section: string, record = "", browse = false) {
   const q = new URLSearchParams();
   if (siteId) q.set("site", siteId);
   if (section === NOTIFICATIONS) q.set("section", NOTIFICATIONS);
   else if (section !== DASHBOARD) q.set("table", section);
   if (record) q.set("record", record);
+  if (browse) q.set("view", "browse");
   const text = q.toString();
   return `/apps${text ? `?${text}` : ""}`;
 }
@@ -84,6 +87,10 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
   const [infoError, setInfoError] = useState("");
   const [section, setSection] = useState(() => readUrl().section);
   const [recordId, setRecordId] = useState(() => readUrl().record);
+  const [browse, setBrowse] = useState(() => readUrl().browse);
+  const [detail, setDetail] = useState<{ key: string; record?: AppRecord; error?: string }>();
+  const [detailReload, setDetailReload] = useState(0);
+  const [browseReload, setBrowseReload] = useState(0);
   const [lists, setLists] = useState<Record<string, RecordList | undefined>>(
     {},
   );
@@ -111,6 +118,22 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
     app && section !== DASHBOARD && section !== NOTIFICATIONS
       ? tableOf(app, section)
       : undefined;
+  const detailTable = browse && recordId ? table?.id : undefined;
+  const detailKey = detailTable ? `${siteId}:${detailTable}:${recordId}` : "";
+  const activeDetail = detail?.key === detailKey ? detail : undefined;
+  useEffect(() => {
+    if (!detailTable || !session.account) return;
+    let active = true;
+    api.loadRecord(siteId, detailTable, recordId).then(
+      ({ record }) => active && setDetail({ key: detailKey, record }),
+      (error: unknown) =>
+        active && setDetail({
+          key: detailKey,
+          error: errorText(error, "This record could not be loaded."),
+        }),
+    );
+    return () => { active = false; };
+  }, [detailTable, detailKey, detailReload, recordId, session.account, siteId]);
 
   // Sites.
   useEffect(() => {
@@ -225,7 +248,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
     t.fields.some((f) => f.type === "item" || f.type === "items"),
   );
   useEffect(() => {
-    if (!needsCatalog || !siteId || pending.current.has(":catalog")) return;
+    if ((browse && !recordId) || !needsCatalog || !siteId || pending.current.has(":catalog")) return;
     pending.current.add(":catalog");
     const run = generation.current;
     Promise.resolve(api.loadCatalog(siteId))
@@ -234,7 +257,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
         // Item pickers say "Nothing to choose yet"; the server still checks.
         if (run === generation.current) setCatalog({});
       });
-  }, [needsCatalog, siteId, info]);
+  }, [browse, recordId, needsCatalog, siteId, info]);
 
   /**
    * Checks the open table for new records quietly: no loading state, no
@@ -267,7 +290,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
     [siteId],
   );
   // Every 30 seconds while the page is visible, and when the owner comes back to it.
-  const watching = table && !adding && !recordId ? table.id : "";
+  const watching = table && !browse && !adding && !recordId ? table.id : "";
   useEffect(() => {
     if (!watching) return;
     const check = () => {
@@ -295,9 +318,9 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
   // Load what's on screen: the dashboard, the table, and the tables that point at an open record.
   const drawerTable = table;
   useEffect(() => {
-    if (!app) return;
+    if (!app || (browse && !recordId)) return;
     if (section === DASHBOARD && !summary) void loadSummary();
-    if (table) void loadTable(table.id);
+    if (table && !browse) void loadTable(table.id);
     if (drawerTable && recordId)
       for (const other of app.tables)
         if (
@@ -312,6 +335,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
         if (f.type === "link" && f.table) void loadTable(f.table);
   }, [
     app,
+    browse,
     section,
     table,
     drawerTable,
@@ -332,18 +356,26 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
       if (q.get("site") && q.get("site") !== siteId) return;
       setSection(next.section);
       setRecordId(next.record);
+      setBrowse(next.browse);
       setAdding(false);
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [siteId]);
 
-  const go = (next: string, record = "") => {
-    const href = appHref(siteId, next, record);
-    if (next !== section) history.pushState(null, "", href);
-    else history.replaceState(null, "", href);
+  const go = (next: string, record = "", browsing = false) => {
+    const href = appHref(siteId, next, record, browsing);
+    const fromBrowser = browse && browsing && !recordId && !!record;
+    if (fromBrowser)
+      history.pushState({ ...history.state, fromRecordBrowser: true }, "", href);
+    else if (browsing && record && history.state?.fromRecordBrowser)
+      history.replaceState(history.state, "", href);
+    else if (next !== section || browsing !== browse)
+      history.pushState(null, "", href);
+    else history.replaceState(browsing ? history.state : null, "", href);
     setSection(next);
     setRecordId(record);
+    setBrowse(browsing);
     setAdding(false);
     setNotice("");
     setMissing("");
@@ -351,16 +383,27 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
   };
   const openRecord = (tableId: string, id: string) => {
     seen(tableId, id);
-    go(tableId, id);
+    if (browse && (tableId !== section || id !== recordId)) setDetail(undefined);
+    go(tableId, id, browse);
   };
   const closeRecord = () => {
-    history.replaceState(null, "", appHref(siteId, section));
+    if (history.state?.fromRecordBrowser) {
+      history.back();
+      return;
+    }
+    history.replaceState(history.state, "", appHref(siteId, section, "", browse));
     setRecordId("");
   };
   /** After a change, totals and the dashboard elsewhere may be stale. */
   const changed = async (tableId: string) => {
     pending.current = new Set();
     setSummary(undefined);
+    if (browse) {
+      setLists({});
+      setDetailReload((n) => n + 1);
+      setBrowseReload((n) => n + 1);
+      return;
+    }
     setLists((all) => ({ [tableId]: all[tableId] }));
     await loadTable(tableId, true);
   };
@@ -390,19 +433,18 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
     return merged;
   }, [lists, summary]);
   const list = table ? lists[table.id] : undefined;
-  const record =
-    table && recordId
-      ? list?.records.find((r) => r.id === recordId)
-      : undefined;
+  const record = browse
+    ? activeDetail?.record
+    : list?.records.find((r) => r.id === recordId);
   // A deep link to a record that's gone.
   useEffect(() => {
-    if (!table || !recordId || !list || record) return;
+    if (browse || !table || !recordId || !list || record) return;
     setMissing(
       `That ${table.singular.toLowerCase()} isn't here any more — it may have been deleted.`,
     );
     history.replaceState(null, "", appHref(siteId, table.id));
     setRecordId("");
-  }, [table, recordId, list, record, siteId]);
+  }, [browse, table, recordId, list, record, siteId]);
 
   const site = sites?.find((s) => s.id === siteId);
   const siteName = site?.name ?? "";
@@ -527,6 +569,14 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
           </button>
         </Empty>
       );
+    if (table && browse)
+      return <RecordBrowser
+        key={`${siteId}:${table.id}`}
+        siteId={siteId}
+        table={table}
+        refresh={browseReload}
+        onOpen={(id) => openRecord(table.id, id)}
+      />;
     if (table)
       return adding ? (
         <section
@@ -646,6 +696,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
               setListErrors({});
               setSummary(undefined);
               setSection(DASHBOARD);
+              setBrowse(false);
               setRecordId("");
               setAdding(false);
               setNotice("");
@@ -702,7 +753,7 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
           action={
             app && (
               <div className="commerce-actions">
-                {(section === DASHBOARD || table) && (
+                {!browse && (section === DASHBOARD || table) && (
                   <button
                     type="button"
                     className="commerce-button secondary"
@@ -714,6 +765,15 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
                     }}
                   >
                     <Icon name="undo" size={15} /> Refresh
+                  </button>
+                )}
+                {table && (
+                  <button
+                    type="button"
+                    className="commerce-button secondary"
+                    onClick={() => go(table.id, "", !browse)}
+                  >
+                    {browse ? "Manage records" : "Browse records"}
                   </button>
                 )}
                 <a className="commerce-button secondary" href={editor}>
@@ -747,6 +807,22 @@ export function AppPage({ siteId: initialSiteId }: { siteId: string }) {
           </div>
         )}
         {body()}
+        {detailKey && !record && (
+          <div className="commerce-notice">
+            {activeDetail?.error ? (
+              <LoadError
+                message={activeDetail.error}
+                onRetry={() => {
+                  setDetail(undefined);
+                  setDetailReload((n) => n + 1);
+                }}
+              />
+            ) : <span role="status">Loading record…</span>}
+            <button type="button" className="commerce-link" onClick={closeRecord}>
+              Back to results
+            </button>
+          </div>
+        )}
         {app && table && record && (
           <RecordDrawer
             key={record.id}

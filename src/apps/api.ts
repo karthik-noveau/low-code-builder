@@ -5,7 +5,7 @@
  */
 import { loadDraft, request } from "../cloud/client";
 import type { AppRecord, AppValue } from "./model";
-import type { AppInfo, PushDevice, RecordList, Summary } from "./api-types";
+import type { AppInfo, PushDevice, RecordList, RecordPage, Summary } from "./api-types";
 import { catalogOf, type Catalog } from "./app-helpers";
 
 const site = (siteId: string) => `/sites/${encodeURIComponent(siteId)}/app`;
@@ -20,6 +20,29 @@ export const loadSummary = (siteId: string) =>
 export const listRecords = (siteId: string, tableId: string) =>
   request<RecordList>(
     `${site(siteId)}/records?table=${encodeURIComponent(tableId)}`,
+  );
+export const loadRecord = (siteId: string, table: string, recordId: string) =>
+  request<{ record: AppRecord }>(
+    `${site(siteId)}/records/${encodeURIComponent(recordId)}?${new URLSearchParams({ table })}`,
+  );
+export function listRecordPage(
+  siteId: string,
+  table: string,
+  options: { status: string; order: string; reference: string; cursor?: string },
+) {
+  const q = new URLSearchParams({
+    table,
+    status: options.status,
+    order: options.order,
+    reference: options.reference,
+  });
+  if (options.cursor) q.set("cursor", options.cursor);
+  return request<RecordPage>(`${site(siteId)}/records/page?${q}`);
+}
+export const prepareRecordPage = (siteId: string, table: string) =>
+  request<{ ready: boolean }>(
+    `${site(siteId)}/records/index?${new URLSearchParams({ table })}`,
+    post(),
   );
 export const createRecord = (
   siteId: string,

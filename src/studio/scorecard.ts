@@ -1,5 +1,6 @@
 import { renderPage } from "./export";
 import { sectionImages, type Page, type Project } from "./model";
+import { seoOf } from "./seo";
 
 /**
  * Search and speed scores for "Review site". Each page is rendered the way it
@@ -45,9 +46,13 @@ export function scoreProject(project: Project): Scorecard {
   const checks: ScoreCheck[] = [];
   const add = (check: ScoreCheck) => checks.push(check);
   const titles = new Map<string, Page[]>();
+  const descriptions = new Map<string, Page[]>();
   for (const page of project.pages) {
     const key = page.title.trim().toLowerCase();
     if (key) titles.set(key, [...(titles.get(key) ?? []), page]);
+    // Hidden-from-search pages may repeat themselves; Review site agrees.
+    const said = page.noindex ? "" : page.description.trim().toLowerCase();
+    if (said) descriptions.set(said, [...(descriptions.get(said) ?? []), page]);
   }
   for (const page of project.pages) {
     const sections = [
@@ -103,6 +108,23 @@ export function scoreProject(project: Project): Scorecard {
           .join(", ")}`,
         detail:
           "Pages with the same title compete with each other in search. Give each one its own.",
+      });
+    const sameSaid = page.noindex
+      ? []
+      : (descriptions.get(description.toLowerCase()) ?? []);
+    if (project.pages.length > 1)
+      add({
+        id: `seo-unique-description-${page.id}`,
+        category: "seo",
+        page: page.id,
+        field: "Meta description",
+        pass: !description || sameSaid.length < 2,
+        title: `${page.name} shares its description with ${sameSaid
+          .filter((p) => p.id !== page.id)
+          .map((p) => p.name)
+          .join(", ")}`,
+        detail:
+          "Search results show this sentence under your link. Describe each page in its own words.",
       });
     const html = renderPage(project, page);
     const headings = (html.match(/<h1[\s>]/g) ?? []).length;
@@ -172,6 +194,17 @@ export function scoreProject(project: Project): Scorecard {
       detail: `Keep entrance animations to ${MAX_ANIMATED} or fewer so scrolling stays smooth on older phones.`,
     });
   }
+  // One picture for every link shared in chats and social apps.
+  if (project.pages.length)
+    add({
+      id: "seo-share-image",
+      category: "seo",
+      page: project.pages[0].id,
+      pass: !!seoOf(project).image || project.pages.some((p) => p.image),
+      title: "Add a share image",
+      detail:
+        "Links to your site show this picture in chats and social apps. Set one in Settings → Search & sharing.",
+    });
   const score = (category: ScoreCheck["category"]) => {
     const list = checks.filter((c) => c.category === category);
     return list.length

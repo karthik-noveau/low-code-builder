@@ -22,7 +22,7 @@ const GROUPS: { title: string; keys: [string, string[][]][] }[] = [
   {
     title: "Selected block",
     keys: [
-      ["Next / previous block", [["Tab"], ["⇧", "Tab"]]],
+      ["Next / previous block", [["→"], ["←"]]],
       ["Edit its text, or go inside", [["Enter"]]],
       ["Select the block it sits in", [["Esc"]]],
       [
@@ -47,8 +47,7 @@ const GROUPS: { title: string; keys: [string, string[][]][] }[] = [
   {
     title: "Typing on the page",
     keys: [
-      ["Save the text", [[MOD, "Enter"]]],
-      ["Cancel", [["Esc"]]],
+      ["Save the text", [["Esc"], [MOD, "Enter"]]],
       ["Accent colour for words (headings)", [["*", "word", "*"]]],
     ],
   },

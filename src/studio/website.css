@@ -2279,6 +2279,17 @@ a.site-listing-card:hover .site-listing-image {
   font-size: 13px;
   color: var(--app-subtle, inherit);
 }
+.app-start-link {
+  margin: 0;
+  padding-block: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+.website .app-start-link a {
+  color: var(--site-accent-text, var(--site-accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .app-info {
   display: flex;
   align-items: flex-start;
@@ -4021,6 +4032,22 @@ a.site-listing-card:hover .site-listing-image {
 /* A published page fills the window, so short pages have no blank band. */
 body > .website {
   min-height: 100vh;
+}
+@media (max-width: 640px) {
+  body > .website:has(> .site-tabbar) {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  body > .website:has(> .site-tabbar) > .site-section:has(.site-footer) {
+    margin-block-start: auto;
+  }
+  body > .website > .site-tabbar {
+    margin-block-start: auto;
+  }
+  body > .website:has(> .site-section .site-footer) > .site-tabbar {
+    margin-block-start: 0;
+  }
 }
 /* Reward tiles sit two to a row and never split a figure across lines (Dhanlaxmi prototype). */
 .site-app-section:has(.site-app-crumbs) .app-tiles {

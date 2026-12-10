@@ -186,7 +186,7 @@ describe("search", () => {
     expect(product.text).toContain('"@type":"Product"');
     expect(product.text).toContain('"price":"18.50","priceCurrency":"USD"');
     expect(product.text).toContain("Buy now");
-    expect(product.text).toContain(`/store?site=${site}&amp;product=`);
+    expect(product.text).toContain("./_store/shop.html?product=");
   });
 });
 

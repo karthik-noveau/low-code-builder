@@ -210,15 +210,15 @@ export function moveSibling(offset: -1 | 1) {
   const at = locate([sel.root], sel.node.id);
   const next = (at?.index ?? -1) + offset;
   if (!at?.parent || next < 0 || next >= at.siblings.length) return false;
-  studio.moveNode(
+  const moved = studio.moveNode(
     sel.section.id,
     sel.node.id,
     sel.section.id,
     at.parent.id,
     next,
   );
-  reveal(sel.node.id);
-  return true;
+  if (moved) reveal(sel.node.id);
+  return moved;
 }
 
 /**
@@ -491,18 +491,16 @@ export function rememberRecent(item: string) {
 export function removeSelected() {
   const sel = blockSelection();
   if (!sel.root || selectionLock("delete")) return "";
+  if (!useStudio.getState().removeNode(sel.section.id, sel.node.id)) return "";
   const label = sel.node === sel.root ? sel.section.name : nodeLabel(sel.node);
-  useStudio.getState().removeNode(sel.section.id, sel.node.id);
   return label;
 }
 
 export function duplicateSelected() {
   const sel = blockSelection();
   if (!sel.root || selectionLock("duplicate")) return;
-  if (sel.node === sel.root) {
-    useStudio.getState().duplicateSection(sel.section.id);
-    return revealSection(useStudio.getState().selected ?? undefined);
-  }
+  if (sel.node === sel.root)
+    return revealSection(useStudio.getState().duplicateSection(sel.section.id));
   return reveal(
     useStudio.getState().duplicateNode(sel.section.id, sel.node.id),
   );
@@ -611,12 +609,12 @@ export function drop(payload: DragPayload, target: DropTarget) {
     at.index === index
   )
     return payload.id;
-  studio.moveNode(
+  const moved = studio.moveNode(
     payload.section,
     payload.id,
     target.section,
     target.parent,
     index,
   );
-  return reveal(payload.id);
+  if (moved) return reveal(payload.id);
 }

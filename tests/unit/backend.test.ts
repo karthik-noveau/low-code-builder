@@ -11,6 +11,30 @@ import { appConfig } from "../../backend/apps";
 import { APP_TEMPLATES } from "../../src/apps/templates";
 
 describe("backend validation and static compilation", () => {
+  it("publishes configurable form links and app shortcuts using the destination’s current slug", async () => {
+    const project = createProject();
+    const target = project.pages[1];
+    const template = APP_TEMPLATES.find((item) => item.id === "rewards")!;
+    const app = template.build("Shop");
+    const [submit] = app.forms;
+    submit.startLink = { page: target.id, label: "Browse the catalog" };
+    app.install.shortcuts = [{ page: target.id, label: "Catalog" }];
+    project.app = app;
+    project.pages[0].sections.push(createSection("app", { appForm: submit.id }));
+    target.slug = "catalog";
+    const files = await compileSite(
+      project,
+      "https://sites.example/r",
+      undefined,
+      undefined,
+      "https://api.example/apps/site-1",
+    );
+    const file = (name: string) => files.find((f) => f.name === name)!.body.toString();
+    expect(file("index.html")).toContain('<a href="catalog.html">Browse the catalog</a>');
+    expect(JSON.parse(file("manifest.webmanifest")).shortcuts).toEqual([
+      { name: "Catalog", url: "catalog.html" },
+    ]);
+  });
   it.each(["botanical", "folio", "studio", "table", "blank"] as const)(
     "compiles the %s template with its bundled images",
     async (template) => {

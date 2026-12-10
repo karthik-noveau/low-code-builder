@@ -117,13 +117,16 @@ const server = createServer(async (req, res) => {
       isPublicAppPath(path) ||
       (req.method === "POST" && /^\/track\/[^/]+$/.test(path)) ||
       (req.method === "GET" && /^\/store\/[^/]+$/.test(path));
+    const publishedShop = !!origin &&
+      [config.siteOrigin, config.siteOrigin.replace("127.0.0.1", "localhost")].includes(origin) &&
+      /^\/store\/[^/]+(?:\/|$)/.test(path);
     if (publicApp) res.setHeader("access-control-allow-origin", "*");
-    if (origin && !allowedOrigins.has(origin) && !publicForm && !publicApp)
+    if (origin && !allowedOrigins.has(origin) && !publicForm && !publicApp && !publishedShop)
       throw new HttpError(403, "Origin is not allowed.");
     const host = req.headers.host?.split(":")[0];
     if (host !== "127.0.0.1" && host !== "localhost")
       throw new HttpError(403, "Host is not allowed.");
-    if (origin && allowedOrigins.has(origin) && !publicApp) {
+    if (origin && (allowedOrigins.has(origin) || publishedShop) && !publicApp) {
       res.setHeader("access-control-allow-origin", origin);
       res.setHeader("vary", "Origin");
     }
@@ -330,7 +333,7 @@ const sitesServer = createServer(async (req, res) => {
     if (/^[a-z0-9-]+(?:\/[a-z0-9-]+){0,3}$/.test(file)) file += ".html";
     if (
       !idPattern.test(release) ||
-      !/^(?:(?:[a-z0-9-]+\/){0,3}[a-z0-9-]+\.html|styles\.css|app\.js|logic\.js|insights\.js|robots\.txt|sitemap\.xml|sw\.js|manifest\.webmanifest|icon\.svg|icon-(?:192|512)\.png|images\/[a-f0-9]{64}\.(?:png|jpeg|gif|webp))$/.test(
+      !/^(?:(?:[a-z0-9-]+\/){0,3}[a-z0-9-]+\.html|styles\.css|app\.js|logic\.js|insights\.js|_store\/(?:shop\.(?:js|css|html)|account\.html)|robots\.txt|sitemap\.xml|sw\.js|manifest\.webmanifest|icon\.svg|icon-(?:192|512)\.png|images\/[a-f0-9]{64}\.(?:png|jpeg|gif|webp))$/.test(
         file,
       )
     )
@@ -349,7 +352,7 @@ const sitesServer = createServer(async (req, res) => {
       "referrer-policy": "strict-origin-when-cross-origin",
       // Scripts are Skynoveau's own (app.js, logic.js, insights.js, sw.js), plus Google
       // Analytics and the Meta Pixel when the owner turns them on.
-      "content-security-policy": `default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self' https:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; connect-src 'self' ${config.apiOrigin} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; manifest-src 'self'; worker-src 'self'; form-action 'self' https: ${config.apiOrigin}; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; base-uri 'self'; frame-ancestors 'none'`,
+      "content-security-policy": `default-src 'none'; img-src 'self' https: data: ${config.editorOrigin}; style-src 'self' 'unsafe-inline'; font-src 'self' https:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; connect-src 'self' ${config.apiOrigin} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; manifest-src 'self'; worker-src 'self'; form-action 'self' https: ${config.apiOrigin}; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; base-uri 'self'; frame-ancestors 'none'`,
     });
     res.end(req.method === "HEAD" ? undefined : bytes);
   } catch {

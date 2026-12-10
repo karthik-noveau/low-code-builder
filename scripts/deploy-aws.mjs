@@ -54,7 +54,7 @@ if (
 await writeFile(".build/package.json", '{"type":"module"}\n');
 execFileSync(
   "zip",
-  ["-qr", "function.zip", "lambda.js", "package.json", "images"],
+  ["-qr", "function.zip", "lambda.js", "package.json", "images", "shopper.js", "shopper.css"],
   { cwd: ".build" },
 );
 const archive = await readFile(".build/function.zip");

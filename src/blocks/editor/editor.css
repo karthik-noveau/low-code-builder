@@ -14,7 +14,7 @@
 .canvas-first
   .website-editing
   [data-node-id].inline-copy:focus-visible:not(.is-editing) {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid color-mix(in srgb, var(--e-sel, #2563eb) 45%, #fff);
   outline-offset: 3px;
 }
 /* Classic sections ignore the pointer inside; every block takes it. */
@@ -35,9 +35,9 @@
   overflow: hidden;
   pointer-events: none;
   /* One set of canvas colours: selection, hover and where things land. */
-  --blk-select: #2563eb;
-  --blk-hover: #60a5fa;
-  --blk-drop: #2563eb;
+  --blk-select: var(--e-sel, #2563eb);
+  --blk-hover: color-mix(in srgb, var(--e-sel, #2563eb) 55%, #fff);
+  --blk-drop: var(--e-sel, #2563eb);
   --blk-bar: #18181b;
   --blk-bar-line: rgb(255 255 255 / 14%);
   font:
@@ -186,7 +186,7 @@
   height: 6px;
   margin-left: auto;
   border-radius: 50%;
-  background: #60a5fa;
+  background: color-mix(in srgb, var(--e-sel, #2563eb) 60%, #fff);
 }
 .blocks-toolbar {
   display: flex;
@@ -236,8 +236,8 @@
   background: rgb(255 255 255 / 16%);
 }
 .blocks-tool[aria-pressed="true"] {
-  background: rgb(96 165 250 / 28%);
-  color: #bfdbfe;
+  background: color-mix(in srgb, var(--e-sel, #2563eb) 30%, transparent);
+  color: color-mix(in srgb, var(--e-sel, #2563eb) 30%, #fff);
 }
 .blocks-tool:disabled {
   color: rgb(250 250 250 / 32%);
@@ -262,7 +262,7 @@
   background: color-mix(in srgb, var(--blk-select) 86%, #000);
 }
 .blocks-overlay :is(button, [role="button"]):focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid color-mix(in srgb, var(--e-sel, #2563eb) 45%, #fff);
   outline-offset: 1px;
 }
 .blocks-grip {
@@ -277,6 +277,20 @@
   height: 16px;
   margin: 0 3px;
   background: var(--blk-bar-line);
+}
+@media (max-width: 380px) {
+  .blocks-toolbar.text-toolbar {
+    gap: 1px;
+  }
+  .text-toolbar .blocks-tool {
+    width: 24px;
+  }
+  .text-toolbar .blocks-tool-gap {
+    margin-inline: 2px;
+  }
+  .text-toolbar .blocks-tool-text > svg {
+    display: none;
+  }
 }
 /* Tooltips for the canvas tools: below the bar (above it when the bar is below the block). */
 .blocks-overlay :is(.blocks-tool, .blocks-name-button)[data-tip] {
@@ -634,8 +648,8 @@
   z-index: 1;
   height: 2px;
   border-radius: 2px;
-  background: #2563eb;
-  box-shadow: -4px 0 0 0 #2563eb;
+  background: var(--e-sel, #2563eb);
+  box-shadow: -4px 0 0 0 var(--e-sel, #2563eb);
 }
 .layer-row.drop-before::before {
   top: -1px;
@@ -644,8 +658,8 @@
   bottom: -1px;
 }
 .layer-row.drop-inside {
-  background: color-mix(in srgb, #2563eb 10%, transparent);
-  box-shadow: inset 0 0 0 1.5px #2563eb;
+  background: color-mix(in srgb, var(--e-sel, #2563eb) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--e-sel, #2563eb);
 }
 .layer-disclosure {
   position: relative;
@@ -1656,7 +1670,7 @@ html body .studio.canvas-first .node-inspector .sp-device .device-note {
   margin-left: auto;
   padding: 0 4px;
   border-radius: 8px;
-  background: #2563eb;
+  background: var(--e-sel, #2563eb);
   color: #fff;
   font-size: 10px;
   font-style: normal;
@@ -1709,12 +1723,12 @@ html body .studio.canvas-first .node-inspector .sp-device .device-note {
 }
 .sp-row.is-override .sp-label,
 .sp-box-label.is-override {
-  color: #2563eb;
+  color: var(--e-sel, #2563eb);
   font-weight: 600;
 }
 :root[data-theme="dark"] .sp-row.is-override .sp-label,
 :root[data-theme="dark"] .sp-box-label.is-override {
-  color: #8ab4ff;
+  color: var(--e-sel, #8ab4ff);
 }
 .sp-dot {
   display: inline-block;
@@ -1722,7 +1736,7 @@ html body .studio.canvas-first .node-inspector .sp-device .device-note {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--e-sel, #2563eb);
 }
 :root[data-theme="dark"] .sp-dot {
   background: #5b8def;
@@ -2017,16 +2031,16 @@ html
   color: var(--ui-ink);
 }
 .sp-matrix button.chosen {
-  color: #2563eb;
+  color: var(--e-sel, #2563eb);
 }
 .sp-matrix button.covered {
-  color: color-mix(in srgb, #2563eb 55%, transparent);
+  color: color-mix(in srgb, var(--e-sel, #2563eb) 55%, transparent);
 }
 :root[data-theme="dark"] .sp-matrix button.chosen {
-  color: #8ab4ff;
+  color: var(--e-sel, #8ab4ff);
 }
 :root[data-theme="dark"] .sp-matrix button.covered {
-  color: color-mix(in srgb, #8ab4ff 55%, transparent);
+  color: color-mix(in srgb, var(--e-sel, #8ab4ff) 55%, transparent);
 }
 .sp-arrange-options {
   display: flex;
@@ -2259,10 +2273,7 @@ html body .studio.canvas-first .context-drawer .node-inspector .sp-hex {
   outline: none;
   background: transparent;
   color: var(--ui-ink);
-  font-family:
-    ui-monospace,
-    "Shtml body .studio.canvas-first .context-drawer .node-inspector Mono",
-    Menlo, monospace;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 12px;
   text-transform: uppercase;
   box-shadow: none;
@@ -2511,7 +2522,7 @@ html body .studio.canvas-first .studio-toast .icon-button {
   color: #d4d4d8;
 }
 html body .studio.canvas-first .studio-toast :is(button):focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid color-mix(in srgb, var(--e-sel, #2563eb) 45%, #fff);
   outline-offset: 1px;
 }
 
@@ -2632,9 +2643,14 @@ html body .studio.canvas-first:not(.is-preview) .canvas-device.device-mobile {
   margin: 32px auto;
   width: min(880px, calc(100% - 48px));
   padding: 40px;
-  border: 1.5px dashed color-mix(in srgb, #2563eb 35%, transparent);
+  border: 1.5px dashed
+    color-mix(in srgb, var(--e-sel, #2563eb) 35%, transparent);
   border-radius: 16px;
-  background: color-mix(in srgb, #2563eb 3%, var(--site-background, #fff));
+  background: color-mix(
+    in srgb,
+    var(--e-sel, #2563eb) 3%,
+    var(--site-background, #fff)
+  );
   color: #18181b;
   font-family:
     Inter,
@@ -2659,7 +2675,7 @@ html body .studio.canvas-first:not(.is-preview) .canvas-device.device-mobile {
   height: 44px;
   margin-bottom: 4px;
   border-radius: 12px;
-  background: #2563eb;
+  background: var(--e-sel, #2563eb);
   color: #fff;
 }
 .website .first-run h2 {
@@ -2699,11 +2715,11 @@ html body .studio.canvas-first:not(.is-preview) .canvas-device.device-mobile {
 }
 .first-run .first-run-primary {
   border: 0;
-  background: #2563eb;
+  background: var(--e-sel, #2563eb);
   color: #fff;
 }
 .first-run .first-run-primary:hover {
-  background: #1d4ed8;
+  background: var(--e-sel-ink, #1d4ed8);
 }
 .first-run .first-run-secondary {
   border: 1px solid
@@ -2750,7 +2766,7 @@ html body .studio.canvas-first:not(.is-preview) .canvas-device.device-mobile {
   border-radius: 10px;
 }
 .first-run-preset:is(:hover, :focus-visible) .add-preset-preview {
-  border-color: #2563eb;
+  border-color: var(--e-sel, #2563eb);
   box-shadow: 0 0 0 3px rgb(37 99 235 / 18%);
 }
 .first-run-blocks {
@@ -2775,11 +2791,11 @@ html body .studio.canvas-first:not(.is-preview) .canvas-device.device-mobile {
   cursor: pointer;
 }
 .first-run-blocks button:hover {
-  border-color: #2563eb;
-  color: #1d4ed8;
+  border-color: var(--e-sel, #2563eb);
+  color: var(--e-sel-ink, #1d4ed8);
 }
 .first-run :is(button):focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--e-sel, #2563eb);
   outline-offset: 2px;
 }
 @media (max-width: 600px) {
@@ -3024,8 +3040,8 @@ html body .studio.canvas-first .site-navigator .review-link {
 }
 .layers-list-end.is-over,
 .layers-group:not(:has(.layer)) .layers-list-end.is-over {
-  border-color: #2563eb;
-  background: color-mix(in srgb, #2563eb 8%, transparent);
+  border-color: var(--e-sel, #2563eb);
+  background: color-mix(in srgb, var(--e-sel, #2563eb) 8%, transparent);
   color: var(--ui-ink);
 }
 .blocks-locked {
@@ -3033,7 +3049,7 @@ html body .studio.canvas-first .site-navigator .review-link {
   opacity: 0.85;
 }
 .blocks-tool.is-on {
-  color: #93c5fd;
+  color: color-mix(in srgb, var(--e-sel, #2563eb) 45%, #fff);
 }
 /* The text tools' link box (TextToolbar.tsx). */
 .text-link-box {
@@ -3075,7 +3091,7 @@ html body .studio.canvas-first .site-navigator .review-link {
   color: #18181b;
 }
 .text-link-field :is(input, select):focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid color-mix(in srgb, var(--e-sel, #2563eb) 45%, #fff);
   outline-offset: 0;
 }
 .text-link-field input[aria-invalid="true"] {

@@ -40,6 +40,9 @@ const { rawDb, db, putItem, siteKey } = await import("../../backend/database");
 const { handler } = await import("../../backend/lambda");
 const { publicationCommerce } =
   await import("../../backend/commerce-publishing");
+const { compileSite } = await import("../../backend/compiler");
+const { key } = await import("../../backend/commerce-data");
+const { createProject } = await import("../../src/studio/templates");
 const { CreateTableCommand, DeleteTableCommand } =
   await import("@aws-sdk/client-dynamodb");
 
@@ -261,11 +264,56 @@ describe(
         `https://editor.forma.test/store?site=${site}&product=${product.id}`,
       );
       const binding = await publicationCommerce(site);
-      expect(binding.shopUrl).toBe(
-        `https://editor.forma.test/store?site=${site}`,
-      );
+      expect(binding.shopUrl).toBe("./_store/shop.html");
       expect(binding.products).toHaveLength(1);
       expect(binding.checksum).toMatch(/^[a-f0-9]{64}$/);
+    });
+    it("publishes searchable product pages for all 500 catalog items", async () => {
+      const largeSite = randomUUID();
+      const { settings } = (await admin()).data;
+      await putItem({
+        ...settings,
+        ...key(largeSite, "SETTINGS"),
+        siteId: largeSite,
+      });
+      const items = Array.from({ length: 500 }, (_, index) => {
+        const id = String(index + 1).padStart(3, "0");
+        return {
+          ...product,
+          ...key(largeSite, "PRODUCT", id),
+          id,
+          title: `Item ${id}`,
+        };
+      });
+      for (let start = 0; start < items.length; start += 20)
+        await Promise.all(
+          items.slice(start, start + 20).map((item) => putItem(item)),
+        );
+
+      const binding = await publicationCommerce(largeSite);
+      expect(binding.products).toHaveLength(100);
+      expect(binding.pages).toHaveLength(500);
+      const files = await compileSite(
+        createProject("blank"),
+        `/sites/${largeSite}/releases/test`,
+        binding,
+        undefined,
+        undefined,
+        { siteUrl: "https://retail.example/" },
+      );
+      expect(
+        files.filter((file) => /^products\/item-\d+\.html$/.test(file.name)),
+      ).toHaveLength(500);
+      const lastProduct = files.find(
+        (file) => file.name === "products/item-500.html",
+      );
+      const html = lastProduct?.body.toString();
+      expect(html).toContain('<base href="../">');
+      expect(html).toContain('href="./_store/shop.html?product=500"');
+      const sitemap = files.find((file) => file.name === "sitemap.xml");
+      expect(sitemap?.body.toString()).toContain(
+        "https://retail.example/products/item-500",
+      );
     });
     it("serves the storefront, cart, discount and forms without a token", async () => {
       const store = await shop();

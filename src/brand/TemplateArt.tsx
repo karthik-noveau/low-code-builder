@@ -1,4 +1,5 @@
 import type { TemplateId } from "../studio/model";
+import { businessPhoto } from "./business-types";
 
 export function TemplateArt({
   template,
@@ -31,7 +32,7 @@ export function TemplateArt({
           <b>↗</b>
         </div>
         <div className="art-botanical-main">
-          <img src="/images/botanical.jpg" alt="" loading={loading} />
+          <img src={businessPhoto("botanical")} alt="" loading={loading} />
           <div>
             <small>A GREENER EVERYDAY</small>
             <h3>
@@ -65,7 +66,7 @@ export function TemplateArt({
             <em>Lasting impressions.</em>
           </h3>
         </div>
-        <img src="/images/architecture.jpg" alt="" loading={loading} />
+        <img src={businessPhoto("folio")} alt="" loading={loading} />
         <div className="art-foot">
           <span>Case studies</span>
           <span>Enquiries, quotes & tracking</span>
@@ -129,7 +130,7 @@ export function TemplateArt({
             </h3>
             <span className="art-button">Order online ↗</span>
           </div>
-          <img src="/images/restaurant.jpg" alt="" loading={loading} />
+          <img src={businessPhoto("table")} alt="" loading={loading} />
         </div>
         <div className="art-foot">
           <span>Pay online · Track your order</span>
@@ -156,7 +157,7 @@ export function TemplateArt({
             <em>Meet someone.</em>
           </h3>
         </div>
-        <img src="/images/interior.jpg" alt="" loading={loading} />
+        <img src={businessPhoto("studio")} alt="" loading={loading} />
       </div>
       <div className="art-foot">
         <span>Seats until sold out</span>
@@ -190,7 +191,7 @@ const business: Partial<
     eyebrow: "ELECTRICALS · REWARDS · WARRANTY",
     title: ["Wire it right.", "Earn on every bill."],
     button: "Join the rewards club",
-    image: "/images/electrical-shop.jpg",
+    image: businessPhoto("volt"),
     foot: ["2% back on every bill", "My rewards", "Register warranty"],
     background: "#fff6ee",
     color: "#26292e",
@@ -214,7 +215,7 @@ const business: Partial<
     eyebrow: "HAIR · SKIN · NAILS",
     title: ["Leave", "glowing."],
     button: "Book an appointment",
-    image: "/images/salon.jpg",
+    image: businessPhoto("glow"),
     foot: ["Free slots shown live", "Confirmed by email"],
     background: "#fdf3f0",
     color: "#5a2f29",
@@ -226,7 +227,7 @@ const business: Partial<
     eyebrow: "REPAIRS · INSTALLATION · CLEANING",
     title: ["Fixed right.", "The first time."],
     button: "Book a visit",
-    image: "/images/home-tools.jpg",
+    image: businessPhoto("fixright"),
     foot: ["Technician scheduled", "Track by reference"],
     background: "#eef3fb",
     color: "#14335f",
@@ -238,7 +239,7 @@ const business: Partial<
     eyebrow: "TUITION FOR CLASS 6–12",
     title: ["Small batches.", "Big results."],
     button: "Ask for admission",
-    image: "/images/classroom.jpg",
+    image: businessPhoto("brightminds"),
     foot: ["Seats per course", "Fee record for parents"],
     background: "#f4f6fe",
     color: "#1d2f6f",
@@ -250,7 +251,7 @@ const business: Partial<
     eyebrow: "GYM · CLASSES · COACHING",
     title: ["Show up.", "We’ll do the rest."],
     button: "Join now",
-    image: "/images/gym.jpg",
+    image: businessPhoto("pulse"),
     foot: ["Pay online", "Points for every visit"],
     background: "#151a25",
     color: "#f3f4f8",
@@ -262,7 +263,7 @@ const business: Partial<
     eyebrow: "GROCERIES IN TWO-HOUR SLOTS",
     title: ["Farm fresh.", "At your door by 9."],
     button: "Start shopping",
-    image: "/images/groceries.jpg",
+    image: businessPhoto("freshbasket"),
     foot: ["Pick a delivery slot", "Track your order"],
     background: "#f1f8ec",
     color: "#1f5130",

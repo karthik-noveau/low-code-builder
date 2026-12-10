@@ -382,12 +382,14 @@ export function Inspector({
       <div className="inspector-tabs">
         <button
           className={tab === "content" ? "selected" : ""}
+          aria-pressed={tab === "content"}
           onClick={() => setTab("content")}
         >
           Content
         </button>
         <button
           className={tab === "design" ? "selected" : ""}
+          aria-pressed={tab === "design"}
           onClick={() => setTab("design")}
         >
           Design
@@ -1165,8 +1167,8 @@ export function Inspector({
         <button
           className="danger-text"
           onClick={() => {
-            store.removeSection(s.id);
-            notify("Section removed. You can undo this change.");
+            if (store.removeSection(s.id))
+              notify("Section removed. You can undo this change.");
           }}
         >
           <Icon name="trash" size={14} />
@@ -1184,8 +1186,7 @@ export function Inspector({
           icon="copy"
           label="Duplicate section"
           onClick={() => {
-            store.duplicateSection(s.id);
-            notify("Section duplicated");
+            if (store.duplicateSection(s.id)) notify("Section duplicated");
           }}
         />
       </div>

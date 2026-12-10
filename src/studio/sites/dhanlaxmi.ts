@@ -35,6 +35,8 @@ export function dhanlaxmi(brand: string): SiteParts {
     { id: "approved", name: "Approved", tone: "good" },
     { id: "rejected", name: "Rejected", tone: "bad" },
   ];
+  const rejection = purchases.actions.find((action) => action.to === "rejected");
+  if (rejection) rejection.noteLimit = 300;
   // The original's fields, hints and limits (LIMITS in common/utils/validate).
   Object.assign(named(customers, "Phone"), {
     name: "Phone number",
@@ -330,6 +332,14 @@ export function dhanlaxmi(brand: string): SiteParts {
       [appSection(lookup, { padding: 40, align: "center" })],
       brand,
     ),
+  ];
+  submit.startLink = {
+    page: pages[2].id,
+    label: "Already recorded one? Check your rewards",
+  };
+  app.install.shortcuts = [
+    { page: pages[1].id, label: "Record a purchase" },
+    { page: pages[2].id, label: "My rewards" },
   ];
   return {
     header,

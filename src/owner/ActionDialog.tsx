@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import { ApiError } from "../cloud/client";
 import {
+  actionNoteLimit,
   checkLimits,
   fieldOf,
   parseValues,
@@ -46,8 +47,6 @@ import {
   personOf,
   reasonLabel,
 } from "./view";
-
-const REASON_MAX = 300;
 
 export function ActionDialog({
   record,
@@ -208,6 +207,11 @@ function ApproveDialog(props: Props) {
       return setExtraError({ field: rest.field, error: rest.error });
     if (action.note === "required" && !note.trim())
       return setExtraError({ field: "note", error: "Add a note." });
+    if (note.trim().length > actionNoteLimit(action))
+      return setExtraError({
+        field: "note",
+        error: `Use at most ${actionNoteLimit(action)} characters.`,
+      });
     const values = { ...rest.values, [reward.id]: parsed };
     const limit = checkLimits(w.table, action, { ...record.values, ...values });
     if (limit) return setError(limit);
@@ -339,6 +343,7 @@ function ApproveDialog(props: Props) {
         <NoteField
           label="Note"
           required={action.note === "required"}
+          limit={actionNoteLimit(action)}
           value={note}
           error={extraError?.field === "note" ? extraError.error : undefined}
           onChange={(v) => {
@@ -361,6 +366,7 @@ function ApproveDialog(props: Props) {
 function NoteField({
   label,
   required,
+  limit,
   value,
   error,
   hint,
@@ -369,6 +375,7 @@ function NoteField({
 }: {
   label: string;
   required: boolean;
+  limit: number;
   value: string;
   error?: string;
   hint?: string;
@@ -381,14 +388,14 @@ function NoteField({
       optional={!required}
       error={error}
       hint={hint}
-      counter={`${value.length} / ${REASON_MAX}`}
+      counter={`${value.length} / ${limit}`}
     >
       {(field) => (
         <textarea
           {...field}
           className="ow-textarea"
           rows={3}
-          maxLength={REASON_MAX}
+          maxLength={limit}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -443,10 +450,10 @@ function StepDialog(props: Props) {
           ? `Give a reason so the ${personWord} can correct it`
           : "Give a reason.",
       });
-    if (text.length > REASON_MAX)
+    if (text.length > actionNoteLimit(action))
       return setError({
         field: "note",
-        error: `Keep the reason under ${REASON_MAX} characters`,
+        error: `Use at most ${actionNoteLimit(action)} characters.`,
       });
     void submit(parsed.values, text, () => {
       const status = to?.name.toLowerCase() ?? "done";
@@ -538,6 +545,7 @@ function StepDialog(props: Props) {
         <NoteField
           label={reasonLabel(action)}
           required={action.note === "required"}
+          limit={actionNoteLimit(action)}
           value={note}
           error={error?.field === "note" ? error.error : undefined}
           hint={

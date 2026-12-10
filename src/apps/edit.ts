@@ -16,6 +16,7 @@ import {
   MAX_FORMS,
   MAX_TABLES,
   REF_KEY,
+  VIEW_STATUS,
   type App,
   type AppAction,
   type AppCapacity,
@@ -27,6 +28,7 @@ import {
   type AppStatus,
   type AppTable,
   type AppTotal,
+  type AppView,
 } from "./model";
 
 /** What an edit would do: `blocked` reasons stop it; `cleaned` are side effects to confirm. */
@@ -235,6 +237,20 @@ function dropFormUses(
 
 // ── Fields ──────────────────────────────────────────────────────────────────
 
+/** Whether a website view shows, filters or sorts by this field or total. */
+const usesId = (v: AppView, id: string) =>
+  v.fields.includes(id) ||
+  !!v.initials?.includes(id) ||
+  v.filter?.field === id ||
+  v.sort === id;
+/** Website views something is shown in; they have to let go of it first. */
+const shownOnSite = (app: App, uses: (v: AppView) => boolean) =>
+  (app.views ?? [])
+    .filter(uses)
+    .map(
+      (v) =>
+        `Your website shows it in ${quote(v.name)}. Take it out of that view first (Show on your website).`,
+    );
 export function removeFieldCheck(
   app: App,
   tableId: string,
@@ -288,9 +304,15 @@ export function removeFieldCheck(
   for (const l of app.dashboard.lists)
     if (l.table === tableId && l.sort === fieldId)
       cleaned.push(`${quote(l.name)} will list the newest first instead.`);
+  for (const c of app.dashboard.charts ?? [])
+    if (c.table === tableId && c.field === fieldId)
+      cleaned.push(`The dashboard chart ${quote(c.name)} will be removed.`);
   cleaned.push(
     ...capacityAfter(table, fieldId, null).cleaned,
     ...formUsesCleaned(app, tableId, fieldId, null),
+  );
+  blocked.push(
+    ...shownOnSite(app, (v) => v.table === tableId && usesId(v, fieldId)),
   );
   return { blocked, cleaned };
 }
@@ -347,6 +369,11 @@ export function removeField(app: App, tableId: string, fieldId: string): App {
       lists: next.dashboard.lists.map((l) =>
         l.table === tableId && l.sort === fieldId ? { ...l, sort: "" } : l,
       ),
+      ...(next.dashboard.charts && {
+        charts: next.dashboard.charts.filter(
+          (c) => !(c.table === tableId && c.field === fieldId),
+        ),
+      }),
     },
   };
 }
@@ -692,9 +719,13 @@ export function removeTableCheck(app: App, tableId: string): Check {
   for (const c of app.dashboard.cards)
     if (c.table === tableId)
       cleaned.push(`The dashboard figure ${quote(c.name)} will be removed.`);
+  for (const c of app.dashboard.charts ?? [])
+    if (c.table === tableId)
+      cleaned.push(`The dashboard chart ${quote(c.name)} will be removed.`);
   for (const l of app.dashboard.lists)
     if (l.table === tableId)
       cleaned.push(`The dashboard list ${quote(l.name)} will be removed.`);
+  blocked.push(...shownOnSite(app, (v) => v.table === tableId));
   return { blocked, cleaned };
 }
 /** Deletes a table and what depends on it. Returns the ids of deleted forms too. */
@@ -727,6 +758,9 @@ export function removeTable(
       dashboard: {
         cards: next.dashboard.cards.filter((c) => c.table !== tableId),
         lists: next.dashboard.lists.filter((l) => l.table !== tableId),
+        ...(next.dashboard.charts && {
+          charts: next.dashboard.charts.filter((c) => c.table !== tableId),
+        }),
       },
     },
   };
@@ -827,7 +861,16 @@ export function removeStatusCheck(
   cleaned.push(
     `${table.name} already in ${quote(status.name)} will show no step until you take an action on them.`,
   );
-  return { blocked: [], cleaned };
+  return {
+    blocked: shownOnSite(
+      app,
+      (v) =>
+        v.table === tableId &&
+        (v.statuses.includes(statusId) ||
+          (v.filter?.field === VIEW_STATUS && v.filter.value === statusId)),
+    ),
+    cleaned,
+  };
 }
 export function removeStatus(app: App, tableId: string, statusId: string): App {
   const strip = (statuses: string[]) => statuses.filter((s) => s !== statusId);
@@ -865,6 +908,11 @@ export function removeStatus(app: App, tableId: string, statusId: string): App {
       lists: next.dashboard.lists.map((l) =>
         l.table === tableId ? { ...l, statuses: strip(l.statuses) } : l,
       ),
+      ...(next.dashboard.charts && {
+        charts: next.dashboard.charts.map((c) =>
+          c.table === tableId ? { ...c, statuses: strip(c.statuses) } : c,
+        ),
+      }),
     },
   };
 }
@@ -925,7 +973,7 @@ export function removeTotalCheck(app: App, totalId: string): Check {
       .filter((l) => l.sort === totalId)
       .map((l) => `${quote(l.name)} will list the newest first instead.`),
   ];
-  return { blocked: [], cleaned };
+  return { blocked: shownOnSite(app, (v) => usesId(v, totalId)), cleaned };
 }
 export const removeTotal = (app: App, totalId: string) =>
   dropTotals(app, [totalId]);

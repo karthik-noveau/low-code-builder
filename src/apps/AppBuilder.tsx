@@ -11,6 +11,7 @@ import { useStudio } from "../studio/store";
 import { APP_TEMPLATES, type AppTemplate } from "./templates";
 import {
   MAX_FORMS,
+  MAX_INSTALL_SHORTCUTS,
   MAX_TABLES,
   fieldOf,
   tableOf,
@@ -436,6 +437,13 @@ function SettingsTab({
   );
   const install = (values: Partial<App["install"]>, key?: string) =>
     edit((a) => ({ ...a, install: { ...a.install, ...values } }), key);
+  const pages = store.project.pages;
+  const shortcuts = (app.install.shortcuts ?? []).filter((link) =>
+    pages.some((page) => page.id === link.page),
+  );
+  const nextShortcut = pages.find(
+    (page) => !shortcuts.some((link) => link.page === page.id),
+  );
   return (
     <div className="app-editor">
       <Group title="MONEY">
@@ -472,6 +480,67 @@ function SettingsTab({
               value={app.install.shortName}
               onChange={(shortName) => install({ shortName }, "install:short")}
             />
+          </div>
+        )}
+        {app.install.enabled && (
+          <div>
+            {shortcuts.map((link, index) => (
+              <div className="app-inline" key={link.page}>
+                <Select
+                  label={`Shortcut ${index + 1} page`}
+                  value={link.page}
+                  options={pages
+                    .filter((page) => page.id === link.page || !shortcuts.some((other) => other.page === page.id))
+                    .map((page) => ({ id: page.id, label: page.name }))}
+                  onChange={(page) =>
+                    install({
+                      shortcuts: shortcuts.map((item) =>
+                        item === link ? { ...item, page } : item,
+                      ),
+                    })
+                  }
+                />
+                <Field
+                  label={`Shortcut ${index + 1} name`}
+                  value={link.label}
+                  maxLength={60}
+                  onChange={(label) =>
+                    install(
+                      {
+                        shortcuts: shortcuts.map((item) =>
+                          item === link ? { ...item, label } : item,
+                        ),
+                      },
+                      `install:shortcut:${link.page}`,
+                    )
+                  }
+                />
+                <button
+                  type="button"
+                  className="subtle-button"
+                  aria-label={`Remove shortcut ${index + 1}`}
+                  onClick={() =>
+                    install({ shortcuts: shortcuts.filter((item) => item !== link) })
+                  }
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="subtle-button"
+              disabled={!nextShortcut || shortcuts.length === MAX_INSTALL_SHORTCUTS}
+              onClick={() => {
+                if (nextShortcut)
+                  install({
+                    shortcuts: [...shortcuts, { page: nextShortcut.id, label: nextShortcut.name.slice(0, 60) }],
+                  });
+              }}
+            >
+              <Icon name="plus" size={15} />
+              Add home screen shortcut
+            </button>
           </div>
         )}
       </Group>

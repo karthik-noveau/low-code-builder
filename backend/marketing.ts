@@ -34,7 +34,9 @@ import {
   transact,
   type Write,
 } from "./commerce-data";
-import { digest, text } from "./commerce";
+import { getSite } from "./sites";
+import { liveShopUrl, shopLink } from "./store-links";
+import { digest, settings, text } from "./commerce";
 import { deliverMail, mailFrom } from "./mail";
 import { release } from "./store-checkout";
 import type {
@@ -119,8 +121,6 @@ const slug = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60) || "campaign";
-const storeLink = (siteId: string) =>
-  `${config.editorOrigin}/store?site=${siteId}`;
 /** Hosts whose links get campaign tags: the store, the site's Skynoveau address and its domain. */
 const hostsOf = (domainUrl?: string) =>
   [config.editorOrigin, config.siteOrigin, domainUrl]
@@ -202,12 +202,13 @@ export function compose(
   hosts: string[],
   unsubscribe: string,
   variant = "",
+  storeUrl = `${config.editorOrigin}/store?site=${siteId}`,
 ) {
   const link = (u: string) => tagLinks(u, c.name, hosts, variant);
   const d = c.design;
   const accent = d?.accent ?? "#1c1c1c";
   const offer = c.discountCode
-    ? `\n\nUse code ${c.discountCode} at checkout: ${storeLink(siteId)}`
+    ? `\n\nUse code ${c.discountCode} at checkout: ${storeUrl}`
     : "";
   const button =
     d?.buttonLabel && d.buttonUrl ? `\n\n${d.buttonLabel}: ${d.buttonUrl}` : "";
@@ -242,7 +243,7 @@ export function compose(
       ? `<p style="margin:24px 0"><a href="${escape(link(d.buttonUrl))}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:${accent};color:#ffffff;font-weight:600;text-decoration:none">${escape(d.buttonLabel)}</a></p>`
       : "") +
     (c.discountCode
-      ? `<p style="margin:24px 0;padding:16px;border:2px dashed ${accent};border-radius:10px;text-align:center">Use code <strong style="font-size:18px;letter-spacing:1px">${escape(c.discountCode)}</strong> at checkout<br><a href="${escape(link(storeLink(siteId)))}" style="color:${accent}">Shop now</a></p>`
+      ? `<p style="margin:24px 0;padding:16px;border:2px dashed ${accent};border-radius:10px;text-align:center">Use code <strong style="font-size:18px;letter-spacing:1px">${escape(c.discountCode)}</strong> at checkout<br><a href="${escape(link(storeUrl))}" style="color:${accent}">Shop now</a></p>`
       : "") +
     `</td></tr><tr><td style="padding:18px 28px;background:#fafaf8;color:#6b6b6b;font-size:12px">You’re getting this because you subscribed to ${escape(storeName)}. <a href="${escape(unsubscribe)}" style="color:#6b6b6b">Unsubscribe</a></td></tr>` +
     `</table></td></tr></table></body></html>`;
@@ -315,6 +316,7 @@ export async function campaigns(
         .map(publicCampaign)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
+  const storeUrl = await liveShopUrl(access.site);
   if (mode === "preview") {
     const d = await details(siteId, input);
     const { count, sample } = await audienceSize(siteId, d.who);
@@ -323,8 +325,9 @@ export async function campaigns(
       storeName,
       { body: d.body, discountCode: d.code, name: d.name, design: d.design },
       hosts,
-      `${storeLink(siteId)}&unsubscribe=…`,
+      shopLink(storeUrl, { unsubscribe: "…" }),
       d.subjectB ? "a" : "",
+      storeUrl,
     );
     return {
       subject: d.subject,
@@ -363,6 +366,7 @@ export async function campaigns(
           hosts,
           "(your subscribers get their own link here)",
           variant,
+          storeUrl,
         );
         return message(
           siteId,
@@ -435,8 +439,9 @@ export async function campaigns(
         storeName,
         campaign,
         hosts,
-        `${storeLink(siteId)}&unsubscribe=${token}`,
+        shopLink(storeUrl, { unsubscribe: token }),
         variant,
+        storeUrl,
       );
       writes.push(
         put(siteId, "UNSUBSCRIBE", digest(token), {
@@ -507,7 +512,11 @@ export async function remindCheckout(
   const items = order.lines
     .map((l) => `• ${l.title}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`)
     .join("\n");
-  const link = `${storeLink(siteId)}&utm_source=reminder&utm_medium=email&utm_campaign=abandoned-checkout`;
+  const store = await settings(siteId);
+  insist(store, 404, "Store not found.");
+  const link = shopLink(await liveShopUrl(await getSite(store.owner, siteId)), {
+    utm_source: "reminder", utm_medium: "email", utm_campaign: "abandoned-checkout",
+  });
   return message(
     siteId,
     order.email,

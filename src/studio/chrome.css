@@ -144,6 +144,7 @@
   pointer-events: none;
 }
 .studio.canvas-first .studio-header .header-actions {
+  grid-column: 3;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -263,11 +264,6 @@
   color: inherit;
 }
 
-@media (max-width: 1440px) {
-  .studio.canvas-first .header-center .zoom-control {
-    display: none;
-  }
-}
 /* "Saved" in words where it fits (a lone tick reads as a stray mark). */
 @media (max-width: 1365px) {
   .studio.canvas-first .studio-header .save-indicator span {
@@ -286,10 +282,6 @@
   }
 }
 @media (max-width: 600px) {
-  .studio.canvas-first .header-center .device-controls,
-  .studio.canvas-first .studio-header .header-actions > .icon-button {
-    display: none;
-  }
   .studio.canvas-first .studio-header .header-actions > .theme-cycle {
     flex-shrink: 0;
   }

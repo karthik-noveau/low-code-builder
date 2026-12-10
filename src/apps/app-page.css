@@ -173,6 +173,11 @@ html body .admin-ui .app-records {
   padding: 0;
   overflow: hidden;
 }
+.app-page .app-record-browser-filters {
+  align-items: end;
+  margin-bottom: 16px;
+}
+
 html body .admin-ui .app-records-toolbar {
   display: flex;
   flex-wrap: wrap;

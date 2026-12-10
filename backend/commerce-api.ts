@@ -1,7 +1,16 @@
 import { randomBytes, randomUUID, createHmac } from "node:crypto";
 import { HttpError, idPattern, insist, local } from "./config";
 import { allow, siteAccess } from "./access";
-import { audit, event, list, now, put, read, recent, transact } from "./commerce-data";
+import {
+  audit,
+  event,
+  list,
+  now,
+  put,
+  read,
+  recent,
+  transact,
+} from "./commerce-data";
 import {
   addMember,
   checkout,
@@ -33,6 +42,7 @@ import { requireNotDeleting } from "./lifecycle";
 import { deliverMail, mailFrom } from "./mail";
 import { importCustomers } from "./migration";
 import { campaigns, sweepReminders } from "./marketing";
+import { liveShopUrl } from "./store-links";
 import { getConnection } from "./payments";
 import {
   sendSignInCode,
@@ -108,18 +118,34 @@ export async function overview(
   void _owner;
   return {
     settings: store,
+    storefrontUrl: await liveShopUrl(access.site),
     products,
     orders,
     customers,
     discounts,
     content,
-    submissions,
+    // Contact messages hold visitors' details, which viewers can't open.
+    submissions: access.role === "viewer" ? [] : submissions,
     audit: auditRows
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 200),
-    outbox: outbox
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 200),
+    // Shoppers' sign-in codes would let a team member sign in as them, so
+    // only the owner sees them; viewers see no shopper mail at all.
+    outbox:
+      access.role === "viewer"
+        ? []
+        : outbox
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, 200)
+            .map((mail) =>
+              access.role === "owner" ||
+              !mail.subject.startsWith("Your sign-in code")
+                ? mail
+                : {
+                    ...mail,
+                    body: mail.body.replace(/\b\d{4,8}\b/g, "••••••"),
+                  },
+            ),
     members,
     integrations: privateIntegrations.map(({ secret: _secret, ...item }) => {
       void _secret;

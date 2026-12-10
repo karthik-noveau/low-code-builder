@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../studio/Icon";
 import { collections } from "./content";
-import { BUSINESS_TYPES as BUILD_TYPES } from "./business-types";
+import {
+  BUSINESS_TYPES as BUILD_TYPES,
+  businessPhoto,
+  businessThumb,
+} from "./business-types";
 import "./build-menu.css";
 
 /**
@@ -37,7 +41,6 @@ export function BuildMenu() {
   const half = Math.ceil(BUILD_TYPES.length / 2);
 
   const item = (entry: (typeof BUILD_TYPES)[number]) => {
-    const art = collections.find((c) => c.id === entry.id);
     return (
       <a
         key={entry.id}
@@ -47,7 +50,7 @@ export function BuildMenu() {
         onMouseEnter={() => setCurrent(entry.id)}
         onFocus={() => setCurrent(entry.id)}
       >
-        {art && <img src={art.image} alt="" loading="lazy" />}
+        <img src={businessThumb(entry.id)} alt="" loading="lazy" />
         <span>
           <b>{entry.label}</b>
           <small>{entry.hint}</small>
@@ -78,7 +81,7 @@ export function BuildMenu() {
               {BUILD_TYPES.slice(half).map(item)}
             </nav>
             <section className="pub-build-preview" aria-live="polite">
-              <img src={template.image} alt="" />
+              <img src={businessPhoto(current)} alt="" />
               <div>
                 <span className="pub-build-kicker">
                   Template · {template.name}
